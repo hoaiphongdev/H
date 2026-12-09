@@ -32,6 +32,7 @@ local-ai/
 ├─ setup.ps1          ← cài 1 lần: tải llama.cpp Vulkan, tạo API key, cài Tailscale/cloudflared
 ├─ start-server.ps1   ← chạy server (lần đầu tự tải model khoảng 21GB)
 ├─ expose.ps1         ← publish ra ngoài: tailscale | funnel | cloudflare | stop | status
+├─ monitor.ps1        ← dashboard chart và cảnh báo tại http://localhost:8090 (monitor/dashboard.html)
 └─ client/
    ├─ ai-chat.ps1     ← tool chat cho máy khách Windows (không cần cài gì)
    └─ ai-chat.py      ← tool chat cho Windows/macOS/Linux (Python, không cần pip)
@@ -154,6 +155,26 @@ curl https://<url>/v1/chat/completions -H "Authorization: Bearer <key>" -H "Cont
   - Dùng mmap thay vì `--load-mode none` chỉ đạt 345 tok/s.
   - `-ngl all` làm `--fit` ngừng tự chia model giữa GPU và RAM.
 - **Đổi model**: sửa `$ModelRepo` rồi chạy lại `start-server.ps1`.
+
+## C2. Dashboard theo dõi (chart + cảnh báo)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\monitor.ps1
+```
+
+Lệnh này tự mở http://localhost:8090. Dashboard chỉ mở được trên máy chủ, và API key không bao giờ được gửi tới trình duyệt.
+
+| Phần | Cho biết |
+|---|---|
+| Cảnh báo đầu trang | Server mất kết nối, request xếp hàng, lỗi, gọi sai API key, bị cắt context, sinh chậm |
+| Ô số liệu | Tốc độ sinh và tốc độ đọc prompt của request gần nhất, slot bận, VRAM, RAM |
+| Chart theo request | Tốc độ sinh và tốc độ đọc prompt theo thời gian. Rê chuột để xem chi tiết |
+| Tốc độ sinh trực tiếp | Từng slot theo thời gian thực. Thấy rõ khi 2 request chạy cùng lúc thì chia nhau tốc độ |
+| Token mỗi request | Phần prompt xử lý mới so với phần lấy từ cache (OpenCode dùng cache nhiều) |
+| GPU / Slot | % GPU trong 30 phút gần nhất, context đang dùng ở mỗi slot |
+| Bảng sự kiện và request | Log đã lọc sẵn, cảnh báo lặp liền nhau được gộp (×10) |
+
+Dữ liệu lấy từ `/health`, `/metrics`, `/slots` của llama-server, file log trong `logs\`, và perf counter của Windows. Lấy mẫu mỗi 2 giây, lưu trong RAM 30 phút gần nhất.
 
 ## D. Bảo mật: nên và không nên
 

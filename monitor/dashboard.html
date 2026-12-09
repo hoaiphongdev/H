@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>H · Monitor</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f7; --surface-1: #fcfcfb;
+    --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6; --series-2: #eb6834;
+    --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+    --track: #cde2fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface-1: #1a1a19;
+      --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5; --series-2: #d95926;
+      --track: #184f95;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface-1: #1a1a19;
+    --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10);
+    --series-1: #3987e5; --series-2: #d95926;
+    --track: #184f95;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    min-height: 100vh; background: var(--page); color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.45;
+    padding: 20px 24px 40px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-bottom: 16px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0; }
+  .meta { color: var(--text-secondary); font-size: 13px; }
+  .meta b { color: var(--text-primary); font-weight: 500; }
+  .spacer { flex: 1; }
+  .theme-btn { background: var(--surface-1); color: var(--text-secondary); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500;
+    padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h2 { font-size: 14px; font-weight: 600; margin: 0; }
+  .card .sub { color: var(--text-muted); font-size: 12px; margin: 2px 0 8px; }
+
+  .alerts { display: grid; gap: 6px; margin-bottom: 16px; }
+  .alert { display: flex; gap: 10px; align-items: flex-start; padding: 8px 12px; border-radius: 8px;
+    background: var(--surface-1); border: 1px solid var(--border); border-left-width: 4px; }
+  .alert .ico { font-weight: 700; width: 16px; text-align: center; flex: none; }
+  .alert .lbl { font-weight: 600; margin-right: 6px; }
+  .alert .hint { color: var(--text-secondary); }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .tile .label { color: var(--text-secondary); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+  .tile .value small { font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-left: 4px; }
+  .tile .note { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  .meter { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; margin-top: 8px; }
+  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--series-1); }
+
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 12px; margin-bottom: 12px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart .empty { color: var(--text-muted); font-size: 13px; padding: 40px 0; text-align: center; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .tip { position: absolute; pointer-events: none; z-index: 5; background: var(--surface-1); color: var(--text-primary);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; white-space: nowrap;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18); display: none; }
+  .tip .t { color: var(--text-muted); margin-bottom: 2px; }
+  .tip .row { display: flex; align-items: center; gap: 6px; }
+  .tip .row b { font-weight: 600; margin-left: auto; padding-left: 12px; font-variant-numeric: tabular-nums; }
+
+  .slots { display: grid; gap: 10px; }
+  .slot { display: grid; grid-template-columns: 70px 120px 1fr 150px; gap: 12px; align-items: center; font-size: 13px; }
+  .slot .ctxbar { height: 8px; border-radius: 999px; background: var(--grid); overflow: hidden; }
+  .slot .ctxbar span { display: block; height: 100%; background: var(--series-1); border-radius: 999px; }
+  .slot .num { color: var(--text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 500; color: var(--text-muted); font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--grid); }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--grid); color: var(--text-primary); }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  td.muted { color: var(--text-secondary); }
+  .scroll { max-height: 340px; overflow: auto; }
+  .lvl { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; white-space: nowrap; }
+  .count { color: var(--text-muted); font-size: 12px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1 id="title">H · Monitor</h1>
+    <span class="pill" id="status"><span class="dot" style="background:var(--text-muted)"></span>Đang kết nối…</span>
+    <span class="meta" id="model"></span>
+    <span class="spacer"></span>
+    <span class="meta" id="updated"></span>
+    <button class="theme-btn" id="themeBtn" type="button">Giao diện: hệ thống</button>
+  </header>
+
+  <div class="alerts" id="alerts"></div>
+
+  <div class="tiles">
+    <div class="card tile"><div class="label">Tốc độ sinh (request gần nhất)</div><div class="value" id="tGen">–</div><div class="note" id="tGenNote"></div></div>
+    <div class="card tile"><div class="label">Tốc độ đọc prompt (gần nhất)</div><div class="value" id="tPre">–</div><div class="note" id="tPreNote"></div></div>
+    <div class="card tile"><div class="label">Slot đang chạy</div><div class="value" id="tSlots">–</div><div class="note" id="tSlotsNote"></div></div>
+    <div class="card tile"><div class="label">VRAM</div><div class="value" id="tVram">–</div><div class="meter"><span id="mVram" style="width:0"></span></div><div class="note" id="tGpuNote"></div></div>
+    <div class="card tile"><div class="label">RAM hệ thống</div><div class="value" id="tRam">–</div><div class="meter"><span id="mRam" style="width:0"></span></div><div class="note" id="tRamNote"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Tốc độ sinh mỗi request</h2><div class="sub">token/giây · đo khi request kết thúc</div><div class="chart" id="cGen"></div></div>
+    <div class="card"><h2>Tốc độ đọc prompt mỗi request</h2><div class="sub">token/giây · chỉ request có prompt mới từ 256 token</div><div class="chart" id="cPre"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Tốc độ sinh trực tiếp theo slot</h2><div class="sub">token/giây trung bình 3 giây · 2 slot chạy cùng lúc sẽ chia nhau tốc độ</div><div class="chart" id="cLive"></div></div>
+    <div class="card"><h2>Token mỗi request</h2><div class="sub">40 request gần nhất · phần lấy từ cache không phải đọc lại</div><div class="chart" id="cTok"></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>GPU sử dụng</h2><div class="sub">% · 30 phút gần nhất, lấy mẫu mỗi 2 giây</div><div class="chart" id="cGpu"></div></div>
+    <div class="card"><h2>Slot</h2><div class="sub">context đang dùng / tối đa mỗi slot</div><div class="slots" id="slots"></div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card"><h2>Sự kiện &amp; cảnh báo</h2><div class="sub">từ log server · cảnh báo lặp liền nhau được gộp</div>
+      <div class="scroll"><table><thead><tr><th>Giờ</th><th>Mức</th><th>Nội dung</th></tr></thead><tbody id="events"></tbody></table></div></div>
+    <div class="card"><h2>Request gần đây</h2><div class="sub">bảng số liệu của các chart phía trên</div>
+      <div class="scroll"><table><thead><tr><th>Giờ</th><th class="n">Slot</th><th class="n">Prompt mới</th><th class="n">Cache</th><th class="n">Đọc t/s</th><th class="n">Sinh</th><th class="n">Sinh t/s</th><th class="n">Tổng</th></tr></thead><tbody id="reqs"></tbody></table></div></div>
+  </div>
+  <div class="meta" id="foot"></div>
+</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const css = (v) => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
+const fmt = (n, d = 0) => (n == null || isNaN(n)) ? '–' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmtK = (n) => n >= 10000 ? (n / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'K' : fmt(n);
+const hhmm = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+const hhmmss = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STATUS = {
+  good:     { c: '--good',     icon: '✓', label: 'Ổn' },
+  warning:  { c: '--warning',  icon: '!', label: 'Cảnh báo' },
+  serious:  { c: '--serious',  icon: '!', label: 'Nghiêm trọng' },
+  critical: { c: '--critical', icon: '✕', label: 'Lỗi' },
+};
+
+/* ---------- theme toggle ---------- */
+const themes = ['system', 'light', 'dark'], themeLabel = { system: 'hệ thống', light: 'sáng', dark: 'tối' };
+let theme = localStorage.getItem('h-theme') || 'system';
+function applyTheme() {
+  if (theme === 'system') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', theme);
+  $('themeBtn').textContent = 'Giao diện: ' + themeLabel[theme];
+}
+$('themeBtn').onclick = () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; localStorage.setItem('h-theme', theme); applyTheme(); render(); };
+applyTheme();
+
+/* ---------- scales ---------- */
+// Trục Y: bước tròn (1/2/5 x 10^n), 3–5 vạch, số đẹp
+function yScale(v) {
+  if (!(v > 0)) v = 1;
+  const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
+  const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+  const max = Math.ceil(v / step) * step;
+  const ticks = []; for (let t = 0; t <= max + step / 2; t += step) ticks.push(t);
+  return { max, ticks };
+}
+// Một kiểu số cho cả trục: dùng "K" cho mọi vạch nếu trục chạm 10.000
+const axisFmt = (max) => (v) => max >= 10000 ? (v === 0 ? '0' : (v / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'K') : fmt(v, v % 1 ? 1 : 0);
+function timeTicks(x0, x1, n) {
+  const span = x1 - x0, steps = [60e3, 120e3, 300e3, 600e3, 900e3, 1800e3, 3600e3, 7200e3, 21600e3];
+  const step = steps.find(s => span / s <= n) || steps[steps.length - 1];
+  const out = []; for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) out.push(t);
+  return out;
+}
+
+/* ---------- line chart with crosshair tooltip ---------- */
+const hover = {};
+function lineChart(el, series, opt) {
+  const all = series.flatMap(s => s.points);
+  if (all.length < 2) { el.innerHTML = '<div class="empty">' + (opt.empty || 'Chưa có dữ liệu') + '</div>'; return; }
+  const W = Math.max(320, el.clientWidth), H = opt.h || 200, m = { l: 44, r: 54, t: 10, b: 24 };
+  const x0 = opt.x0 ?? Math.min(...all.map(p => p.x)), x1 = opt.x1 ?? Math.max(...all.map(p => p.x));
+  const sc = opt.yMax ? { max: opt.yMax, ticks: [0, .25, .5, .75, 1].map(f => f * opt.yMax) } : yScale(Math.max(...all.map(p => p.y)) * 1.05);
+  const yMax = sc.max, af = axisFmt(yMax);
+  const X = (x) => m.l + (x1 === x0 ? 0 : (x - x0) / (x1 - x0)) * (W - m.l - m.r);
+  const Y = (y) => H - m.b - (Math.min(y, yMax) / yMax) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(opt.label)}">`;
+  sc.ticks.forEach((v, i) => {
+    const y = Y(v);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${i ? css('--grid') : css('--axis')}" stroke-width="1"/>`;
+    s += `<text x="${m.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="${css('--text-muted')}" style="font-variant-numeric:tabular-nums">${af(v)}</text>`;
+  });
+  for (const t of timeTicks(x0, x1, 6))
+    s += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css('--text-muted')}">${hhmm(t)}</text>`;
+  for (const se of series) {
+    const pts = se.points; if (!pts.length) continue;
+    const col = css(se.color);
+    // Ngắt đường khi có khoảng trống dữ liệu (không vẽ đường thẳng giả qua lúc server rảnh)
+    const runs = [[]];
+    pts.forEach((p, i) => { if (i && opt.gap && p.x - pts[i - 1].x > opt.gap) runs.push([]); runs[runs.length - 1].push(p); });
+    for (const run of runs) {
+      const d = run.map((p, i) => (i ? 'L' : 'M') + X(p.x).toFixed(1) + ' ' + Y(p.y).toFixed(1)).join(' ');
+      if (series.length === 1 && run.length > 1)
+        s += `<path d="${d} L${X(run[run.length - 1].x)} ${Y(0)} L${X(run[0].x)} ${Y(0)} Z" fill="${col}" opacity="0.10"/>`;
+      s += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    }
+    if (opt.dots) for (const p of pts) s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="3" fill="${col}"/>`;
+    const last = pts[pts.length - 1];
+    s += `<circle cx="${X(last.x)}" cy="${Y(last.y)}" r="4" fill="${col}" stroke="${css('--surface-1')}" stroke-width="2"/>`;
+    s += `<text x="${X(last.x) + 8}" y="${Y(last.y) + 4}" font-size="11" fill="${css('--text-secondary')}">${fmt(last.y, opt.dec ?? 0)}</text>`;
+  }
+  s += `<line class="xh" x1="0" x2="0" y1="${m.t}" y2="${H - m.b}" stroke="${css('--axis')}" stroke-width="1" visibility="hidden"/>`;
+  s += `<circle class="hd" r="5" stroke="${css('--surface-1')}" stroke-width="2" visibility="hidden"/>`;
+  s += `<rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/></svg><div class="tip"></div>`;
+  el.innerHTML = (series.length > 1 ? '<div class="legend">' + series.map(se => `<span><i style="background:${css(se.color)}"></i>${esc(se.name)}</span>`).join('') + '</div>' : '') + s;
+
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip'), xh = svg.querySelector('.xh'), hd = svg.querySelector('.hd');
+  const show = (px) => {
+    let best = null;
+    for (const se of series) for (const p of se.points) {
+      const dx = Math.abs(X(p.x) - px);
+      if (!best || dx < best.dx) best = { dx, p, se };
+    }
+    if (!best) return;
+    const cx = X(best.p.x), cy = Y(best.p.y);
+    xh.setAttribute('x1', cx); xh.setAttribute('x2', cx); xh.setAttribute('visibility', 'visible');
+    hd.setAttribute('cx', cx); hd.setAttribute('cy', cy); hd.setAttribute('fill', css(best.se.color)); hd.setAttribute('visibility', 'visible');
+    const rows = [`<div class="row"><span class="dot" style="background:${css(best.se.color)}"></span>${esc(best.se.name)}<b>${fmt(best.p.y, opt.dec ?? 0)} ${opt.unit}</b></div>`]
+      .concat((best.p.extra || []).map(([k, v]) => `<div class="row">${esc(k)}<b>${esc(v)}</b></div>`));
+    tip.innerHTML = `<div class="t">${hhmmss(best.p.x)}</div>` + rows.join('');
+    tip.style.display = 'block';
+    const r = svg.getBoundingClientRect(), sx = r.width / W;
+    let left = cx * sx + 12; if (left + tip.offsetWidth > r.width) left = cx * sx - tip.offsetWidth - 12;
+    tip.style.left = left + 'px'; tip.style.top = Math.max(0, cy * sx - 20 + (series.length > 1 ? 22 : 0)) + 'px';
+  };
+  const hide = () => { xh.setAttribute('visibility', 'hidden'); hd.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+  svg.addEventListener('mousemove', (e) => { const r = svg.getBoundingClientRect(); hover[el.id] = (e.clientX - r.left) * W / r.width; show(hover[el.id]); });
+  svg.addEventListener('mouseleave', () => { delete hover[el.id]; hide(); });
+  if (hover[el.id] != null) show(hover[el.id]);
+}
+
+/* ---------- stacked column chart ---------- */
+function columnChart(el, rows, opt) {
+  if (!rows.length) { el.innerHTML = '<div class="empty">Chưa có request</div>'; return; }
+  const W = Math.max(320, el.clientWidth), H = opt.h || 200, m = { l: 44, r: 10, t: 10, b: 24 };
+  const sc = yScale(Math.max(...rows.map(r => r.a + r.b)) * 1.05), yMax = sc.max, af = axisFmt(yMax);
+  const band = (W - m.l - m.r) / rows.length, bw = Math.min(24, Math.max(3, band - 2));
+  const Y = (v) => H - m.b - (v / yMax) * (H - m.t - m.b);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(opt.label)}">`;
+  sc.ticks.forEach((v, i) => {
+    const y = Y(v);
+    s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="${i ? css('--grid') : css('--axis')}" stroke-width="1"/>`;
+    s += `<text x="${m.l - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="${css('--text-muted')}" style="font-variant-numeric:tabular-nums">${af(v)}</text>`;
+  });
+  const c1 = css('--series-1'), c2 = css('--series-2'), surf = css('--surface-1');
+  const roundTop = (x, y, w, h) => { const r = Math.min(4, h, w / 2); return `M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h} Z`; };
+  rows.forEach((r, i) => {
+    const x = m.l + i * band + (band - bw) / 2, base = Y(0);
+    const ha = base - Y(r.a), hb = base - Y(r.b);
+    // phần dưới: token xử lý mới; phần trên: token lấy từ cache; khe 2px màu nền giữa 2 phần
+    if (r.b > 0 && hb > 0) {
+      if (ha > 0) s += `<rect x="${x}" y="${base - ha}" width="${bw}" height="${ha}" fill="${c1}"/>`;
+      const yb = base - ha - hb;
+      s += `<path d="${roundTop(x, yb, bw, Math.max(0, hb - (ha > 0 ? 2 : 0)))}" fill="${c2}"/>`;
+    } else if (ha > 0) s += `<path d="${roundTop(x, base - ha, bw, ha)}" fill="${c1}"/>`;
+    s += `<rect class="hit" data-i="${i}" x="${m.l + i * band}" y="${m.t}" width="${band}" height="${H - m.t - m.b}" fill="transparent"/>`;
+  });
+  if (rows.length) {
+    s += `<text x="${m.l}" y="${H - 6}" font-size="11" fill="${css('--text-muted')}">${hhmm(rows[0].t)}</text>`;
+    s += `<text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11" fill="${css('--text-muted')}">${hhmm(rows[rows.length - 1].t)}</text>`;
+  }
+  s += `</svg><div class="tip"></div>`;
+  el.innerHTML = `<div class="legend"><span><i style="background:${c1}"></i>Prompt xử lý mới</span><span><i style="background:${c2}"></i>Lấy từ cache</span></div>` + s;
+  const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
+  svg.querySelectorAll('.hit').forEach(h => {
+    h.addEventListener('mouseenter', () => {
+      const r = rows[+h.dataset.i];
+      tip.innerHTML = `<div class="t">${hhmmss(r.t)} · slot ${r.slot}</div>
+        <div class="row"><span class="dot" style="background:${c1}"></span>Prompt xử lý mới<b>${fmt(r.a)}</b></div>
+        <div class="row"><span class="dot" style="background:${c2}"></span>Lấy từ cache<b>${fmt(r.b)}</b></div>
+        <div class="row">Token sinh ra<b>${fmt(r.gen)}</b></div>`;
+      tip.style.display = 'block';
+      const rr = svg.getBoundingClientRect(), sx = rr.width / W, cx = (+h.getAttribute('x') + band / 2) * sx;
+      let left = cx + 12; if (left + tip.offsetWidth > rr.width) left = cx - tip.offsetWidth - 12;
+      tip.style.left = left + 'px'; tip.style.top = '30px';
+    });
+    h.addEventListener('mouseleave', () => tip.style.display = 'none');
+  });
+}
+
+/* ---------- alerts ---------- */
+function computeAlerts(d) {
+  const out = [], now = Date.now(), L = d.latest;
+  if (!L || !L.online) out.push(['critical', 'Server H không phản hồi', 'Kiểm tra cửa sổ start-server.ps1, hoặc chạy lại nó.']);
+  const deferred = L?.metrics?.requests_deferred || 0;
+  if (deferred > 0) out.push(['warning', `${deferred} request đang xếp hàng`, 'Cả 2 slot đều bận. Tăng $Parallel trong config.ps1 hoặc chờ.']);
+  const recent = (d.events || []).filter(e => now - e.t < 10 * 60e3);
+  const errs = recent.filter(e => e.level === 'E');
+  if (errs.length) out.push(['critical', `${errs.length} lỗi trong 10 phút qua`, errs[errs.length - 1].msg]);
+  const unauth = recent.filter(e => /unauthorized|Invalid API Key/i.test(e.msg)).length;
+  if (unauth) out.push(['warning', `${unauth} lần gọi sai API key trong 10 phút qua`, 'Một app/máy khách đang dùng key cũ hoặc sai. Nếu không phải bạn: đổi key.']);
+  const reqs = d.requests || [];
+  const trunc = reqs.filter(r => r.truncated && now - r.end < 30 * 60e3).length;
+  if (trunc) out.push(['serious', `${trunc} request bị cắt context`, 'Prompt vượt context mỗi slot. Tăng $CtxSize hoặc giảm $Parallel.']);
+  const lastGen = [...reqs].reverse().find(r => r.genN >= 32);
+  if (lastGen && lastGen.genTps < 20) out.push(['warning', `Request gần nhất sinh chậm: ${fmt(lastGen.genTps, 1)} tok/s`, 'Thường do 2 request chạy cùng lúc, hoặc GPU đang bị app khác (game…) dùng.']);
+  if (!out.length) out.push(['good', 'Mọi thứ ổn', 'Server phản hồi, không lỗi, không request xếp hàng.']);
+  return out;
+}
+
+/* ---------- render ---------- */
+let D = null;
+function render() {
+  if (!D) return;
+  const L = D.latest || {}, reqs = D.requests || [];
+  const st = L.online ? STATUS.good : STATUS.critical;
+  $('status').innerHTML = `<span class="dot" style="background:var(${st.c})"></span>${L.online ? 'Đang chạy' : 'Mất kết nối'}`;
+  $('title').textContent = (D.agent || 'H') + ' · Monitor';
+  const up = L.serverStart ? Math.floor((Date.now() - L.serverStart) / 60000) : null;
+  $('model').innerHTML = `<b>${esc(D.model || '')}</b>` + (up != null ? ` · chạy ${up >= 60 ? Math.floor(up / 60) + ' giờ ' : ''}${up % 60} phút` : '');
+  $('updated').textContent = 'Cập nhật ' + hhmmss(L.t || Date.now());
+
+  $('alerts').innerHTML = computeAlerts(D).map(([k, msg, hint]) => {
+    const s = STATUS[k];
+    return `<div class="alert" style="border-left-color:var(${s.c})"><span class="ico" style="color:var(${s.c})">${s.icon}</span>
+      <div><span class="lbl">${s.label}:</span>${esc(msg)} <span class="hint">— ${esc(hint)}</span></div></div>`;
+  }).join('');
+
+  const lastGen = [...reqs].reverse().find(r => r.genN >= 16), lastPre = [...reqs].reverse().find(r => r.promptN >= 256);
+  $('tGen').innerHTML = lastGen ? `${fmt(lastGen.genTps, 1)}<small>tok/s</small>` : '–';
+  $('tGenNote').textContent = lastGen ? `${fmt(lastGen.genN)} token · lúc ${hhmm(lastGen.end)}` : 'chưa có request';
+  $('tPre').innerHTML = lastPre ? `${fmt(lastPre.promptTps)}<small>tok/s</small>` : '–';
+  $('tPreNote').textContent = lastPre ? `${fmt(lastPre.promptN)} token trong ${fmt(lastPre.promptMs / 1000, 1)} giây` : 'chưa có prompt dài';
+  const slots = L.slots || [], busy = slots.filter(s => s.busy).length;
+  $('tSlots').innerHTML = `${busy}<small>/ ${slots.length || D.parallel}</small>`;
+  $('tSlotsNote').textContent = `xếp hàng: ${fmt(L.metrics?.requests_deferred || 0)} · tổng ${fmt(reqs.length)} request trong log`;
+  const g = L.gpu || {};
+  $('tVram').innerHTML = g.vramGB != null ? `${fmt(g.vramGB, 1)}<small>/ ${fmt(g.vramTotalGB, 1)} GB</small>` : '–';
+  $('mVram').style.width = (g.vramTotalGB ? Math.min(100, g.vramGB / g.vramTotalGB * 100) : 0) + '%';
+  $('tGpuNote').textContent = `GPU đang dùng ${fmt(g.util)}% · llama.cpp cố ý dùng gần hết VRAM`;
+  const ram = L.ram || {};
+  $('tRam').innerHTML = ram.usedGB != null ? `${fmt(ram.usedGB, 1)}<small>/ ${fmt(ram.totalGB, 0)} GB</small>` : '–';
+  $('mRam').style.width = (ram.totalGB ? ram.usedGB / ram.totalGB * 100 : 0) + '%';
+  $('tRamNote').textContent = `server H dùng ${fmt(ram.serverGB, 1)} GB`;
+
+  const reqExtra = (r) => [['Slot', r.slot], ['Prompt mới', fmt(r.promptN)], ['Cache', fmt(r.cached)], ['Sinh', fmt(r.genN) + ' token'], ['Tổng', fmt(r.totalMs / 1000, 1) + ' s']];
+  lineChart($('cGen'), [{ name: 'Tốc độ sinh', color: '--series-1',
+    points: reqs.filter(r => r.genN >= 16).slice(-120).map(r => ({ x: r.end, y: r.genTps, extra: reqExtra(r) })) }],
+    { unit: 'tok/s', dec: 1, dots: true, label: 'Tốc độ sinh mỗi request', empty: 'Cần ít nhất 2 request' });
+  lineChart($('cPre'), [{ name: 'Tốc độ đọc prompt', color: '--series-1',
+    points: reqs.filter(r => r.promptN >= 256).slice(-120).map(r => ({ x: r.end, y: r.promptTps, extra: reqExtra(r) })) }],
+    { unit: 'tok/s', dots: true, label: 'Tốc độ đọc prompt mỗi request', empty: 'Cần ít nhất 2 request có prompt dài' });
+
+  const live = (D.live || []).filter(p => Date.now() - p.t < 30 * 60e3);
+  const slotIds = [...new Set(live.map(p => p.slot))].sort();
+  lineChart($('cLive'), slotIds.slice(0, 2).map((id, i) => ({ name: 'Slot ' + id, color: i ? '--series-2' : '--series-1',
+    points: live.filter(p => p.slot === id).map(p => ({ x: p.t, y: p.tg, extra: [['Đã sinh', fmt(p.n) + ' token']] })) })),
+    { unit: 'tok/s', dec: 1, gap: 15000, label: 'Tốc độ sinh trực tiếp', empty: 'Chỉ có dữ liệu khi đang sinh câu trả lời dài' });
+
+  columnChart($('cTok'), reqs.slice(-40).map(r => ({ t: r.end, a: r.promptN, b: r.cached, gen: r.genN, slot: r.slot })), { label: 'Token mỗi request' });
+
+  const samp = (D.samples || []).filter(p => p.gpu != null);
+  lineChart($('cGpu'), [{ name: 'GPU', color: '--series-1', points: samp.map(p => ({ x: p.t, y: p.gpu,
+    extra: [['VRAM', fmt(p.vram, 1) + ' GB'], ['Slot bận', p.busy]] })) }],
+    { unit: '%', yMax: 100, gap: 10000, label: 'GPU sử dụng', empty: 'Đang lấy mẫu…' });
+
+  $('slots').innerHTML = slots.length ? slots.map(s => {
+    const used = s.busy ? s.prompt + s.decoded : 0, pct = s.nCtx ? used / s.nCtx * 100 : 0;
+    const col = s.busy ? 'var(--good)' : 'var(--text-muted)';
+    return `<div class="slot"><b>Slot ${s.id}</b><span class="lvl"><span class="dot" style="background:${col}"></span>${s.busy ? 'Đang chạy' : 'Rảnh'}</span>
+      <div class="ctxbar" title="${fmt(used)} / ${fmt(s.nCtx)} token"><span style="width:${pct}%"></span></div>
+      <span class="num">${fmt(used)} / ${fmtK(s.nCtx)}${s.busy ? ' · ' + fmt(s.decoded) + ' sinh' : ''}</span></div>`;
+  }).join('') : '<div class="empty">Không đọc được /slots</div>';
+
+  // events: gộp các dòng giống nhau liền kề
+  const ev = [];
+  for (const e of (D.events || [])) {
+    const p = ev[ev.length - 1];
+    if (p && p.msg === e.msg && p.level === e.level) { p.n++; p.t = e.t; } else ev.push({ ...e, n: 1 });
+  }
+  const LV = { E: ['critical', 'Lỗi'], W: ['warning', 'Cảnh báo'], S: ['good', 'Hệ thống'] };
+  $('events').innerHTML = ev.length ? ev.slice(-80).reverse().map(e => {
+    const [k, lbl] = LV[e.level] || ['good', e.level], s = STATUS[k];
+    return `<tr><td class="muted">${hhmmss(e.t)}</td><td><span class="lvl"><span style="color:var(${s.c});font-weight:700">${s.icon}</span>${lbl}</span></td>
+      <td>${esc(e.msg)}${e.n > 1 ? `<span class="count">×${e.n}</span>` : ''}</td></tr>`;
+  }).join('') : '<tr><td colspan="3" class="muted">Không có sự kiện</td></tr>';
+
+  $('reqs').innerHTML = reqs.length ? reqs.slice(-60).reverse().map(r => `<tr>
+    <td class="muted">${hhmmss(r.end)}</td><td class="n">${r.slot}</td><td class="n">${fmt(r.promptN)}</td><td class="n">${fmt(r.cached)}</td>
+    <td class="n">${fmt(r.promptTps)}</td><td class="n">${fmt(r.genN)}</td><td class="n">${fmt(r.genTps, 1)}</td><td class="n">${fmt(r.totalMs / 1000, 1)} s${r.truncated ? ' ⚠' : ''}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="muted">Chưa có request</td></tr>';
+
+  $('foot').textContent = `Log: ${D.logFile || '–'} · ${D.parallel} slot × ${fmtK(D.ctxSize / D.parallel)} context · dashboard chỉ mở được trên máy chủ (localhost)`;
+}
+
+async function poll() {
+  try {
+    const r = await fetch('/api/stats', { cache: 'no-store' });
+    D = await r.json();
+  } catch (e) {
+    D = D ? { ...D, latest: { ...(D.latest || {}), online: false } } : null;
+    $('status').innerHTML = `<span class="dot" style="background:var(--critical)"></span>Mất kết nối tới monitor.ps1`;
+  }
+  render();
+}
+window.addEventListener('resize', render);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>
