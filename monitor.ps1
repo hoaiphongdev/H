@@ -187,6 +187,10 @@ function Update-Sample {
         serverGB = $(if ($proc) { [math]::Round($proc.WorkingSet64 / 1GB, 1) } else { 0 })
     }
     if ($proc) { $snap.serverStart = ConvertTo-Ms $proc.StartTime }
+    # Cloudflare WARP (và VPN tương tự) làm Tailscale Funnel treo ở bước TLS -> cảnh báo
+    $warp = Get-NetAdapter -Name 'CloudflareWARP' -ErrorAction SilentlyContinue
+    $snap.warp = [bool]($warp -and $warp.Status -eq 'Up')
+    $snap.expose = Get-ExposeMode
     $S.latest = $snap
 
     $busy = @($snap.slots | Where-Object { $_.busy }).Count

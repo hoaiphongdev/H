@@ -353,6 +353,7 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 | OpenCode says `Invalid API Key` | Run `opencode service restart` and reopen the app. The service caches config and environment at startup |
 | Generation suddenly drops to ~15 tok/s | Two requests are running at once. That's expected (see the live per-slot chart) |
 | Client can't connect | Is `start-server.ps1` running? Is the client signed in to the **same** tailnet? |
+| Public URL times out (TLS never completes) while H works locally | A VPN on the server, such as **Cloudflare WARP**, is swallowing Tailscale's traffic. Disconnect it (`warp-cli disconnect`). H Control shows a red alert when WARP is on |
 | `Serve is not enabled on your tailnet` | Open the link Tailscale prints and click Enable, then run `expose.ps1 tailscale` again |
 | Script blocked | Run it with `powershell -ExecutionPolicy Bypass -File …` |
 

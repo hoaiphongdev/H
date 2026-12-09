@@ -347,6 +347,7 @@ const ALERT = {
 function computeAlerts(d) {
   const out = [], now = Date.now(), L = d.latest;
   if (!L || !L.online) out.push(['critical', 'Server H không phản hồi', 'Kiểm tra cửa sổ start-server.ps1 hoặc chạy lại nó.']);
+  if (L?.warp && L?.expose !== 'none') out.push(['critical', 'Cloudflare WARP đang bật — người ngoài sẽ không kết nối được', 'WARP chặn đường Tailscale Funnel/tailnet (treo ở bước TLS). Tắt WARP trên máy chủ: warp-cli disconnect.']);
   const deferred = L?.metrics?.requests_deferred || 0;
   if (deferred > 0) out.push(['warning', `${deferred} request đang xếp hàng`, 'Cả 2 slot đều bận.']);
   const recent = (d.events || []).filter(e => now - e.t < 10 * 60e3);
