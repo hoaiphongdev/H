@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 330" width="1200" height="330" role="img" aria-label="Prompt processing speed for an 18.7K-token prompt: micro-batch 2048 gives 256 tokens per second, the default mmap loading gives 345, and load-mode none gives 1081 - the shipped setting">
+  <defs>
+    <style>
+      :root { --surface: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781; --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10); --blue: #2a78d6; --dim: #c3c2b7; --good: #006300; }
+      @media (prefers-color-scheme: dark) { :root { --surface: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --blue: #3987e5; --dim: #4a4a46; --good: #0ca30c; } }
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .num { font-variant-numeric: tabular-nums; }
+      .bar { transform-box: fill-box; transform-origin: left; transform: scaleX(0); animation: grow 1.3s cubic-bezier(.2,.7,.2,1) forwards; }
+      .val { opacity: 0; animation: show .4s ease forwards; }
+      .g1 { animation-delay: .2s } .g2 { animation-delay: .5s } .g3 { animation-delay: .8s }
+      .v1 { animation-delay: 1.3s } .v2 { animation-delay: 1.6s } .v3 { animation-delay: 1.9s }
+      @keyframes grow { to { transform: scaleX(1); } }
+      @keyframes show { to { opacity: 1; } }
+    </style>
+  </defs>
+  <rect width="1200" height="330" rx="20" fill="var(--surface)" stroke="var(--border)"/>
+  <text x="40" y="50" font-size="20" font-weight="700" fill="var(--ink)">Prompt processing speed · 18.7K-token prompt</text>
+  <text x="40" y="74" font-size="14" fill="var(--ink2)">Same model, same GPU. Only the llama-server flags change. Higher is better.</text>
+
+  <!-- axis: 0..1200 tok/s over x 300..1100 (800px) -->
+  <g stroke-width="1">
+    <line x1="300" y1="100" x2="300" y2="282" stroke="var(--axis)"/>
+    <line x1="567" y1="100" x2="567" y2="282" stroke="var(--grid)"/>
+    <line x1="833" y1="100" x2="833" y2="282" stroke="var(--grid)"/>
+    <line x1="1100" y1="100" x2="1100" y2="282" stroke="var(--grid)"/>
+  </g>
+  <g font-size="12" fill="var(--muted)" class="num" text-anchor="middle">
+    <text x="300" y="302">0</text><text x="567" y="302">400</text><text x="833" y="302">800</text><text x="1100" y="302">1,200 tok/s</text>
+  </g>
+
+  <!-- rows -->
+  <g font-size="14">
+    <text x="40" y="128" fill="var(--ink)" font-weight="600">-ub 2048</text>
+    <text x="40" y="146" fill="var(--muted)" font-size="12">bigger micro-batch</text>
+    <g class="bar g1"><rect x="300" y="118" width="171" height="24" rx="4" fill="var(--dim)"/><rect x="300" y="118" width="8" height="24" fill="var(--dim)"/></g>
+    <text class="val v1 num" x="481" y="135" fill="var(--ink2)">256 tok/s · 73 s</text>
+
+    <text x="40" y="186" fill="var(--ink)" font-weight="600">default (mmap)</text>
+    <text x="40" y="204" fill="var(--muted)" font-size="12">first working setup</text>
+    <g class="bar g2"><rect x="300" y="176" width="230" height="24" rx="4" fill="var(--dim)"/><rect x="300" y="176" width="8" height="24" fill="var(--dim)"/></g>
+    <text class="val v2 num" x="540" y="193" fill="var(--ink2)">345 tok/s · 54 s</text>
+
+    <text x="40" y="244" fill="var(--ink)" font-weight="600">--load-mode none</text>
+    <text x="40" y="262" fill="var(--good)" font-size="12" font-weight="600">✓ shipped</text>
+    <g class="bar g3"><rect x="300" y="234" width="721" height="24" rx="4" fill="var(--blue)"/><rect x="300" y="234" width="8" height="24" fill="var(--blue)"/></g>
+    <text class="val v3 num" x="1031" y="251" fill="var(--ink)" font-weight="700">1,081 tok/s</text>
+    <text class="val v3 num" x="1031" y="269" fill="var(--ink2)" font-size="12">17 s · 3.1× faster</text>
+  </g>
+</svg>

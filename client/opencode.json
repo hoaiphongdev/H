@@ -8,7 +8,7 @@
       "env": ["H_API_KEY"],
       "package": "@opencode/ai/providers/openai-compatible",
       "settings": {
-        "baseURL": "https://hoaiphong.taildd1ba9.ts.net/v1",
+        "baseURL": "https://YOUR-PC.YOUR-TAILNET.ts.net/v1",
         "apiKey": "{env:H_API_KEY}",
         "timeout": false,
         "chunkTimeout": 300000

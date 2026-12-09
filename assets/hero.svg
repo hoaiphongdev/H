@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" role="img" aria-label="H - your own AI agent, running at home on one GPU, reachable from anywhere">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1115"/>
+      <stop offset="1" stop-color="#161a22"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3987e5"/>
+      <stop offset="1" stop-color="#6250d6"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3987e5" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#3987e5" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="card"><rect width="1200" height="420" rx="20"/></clipPath>
+    <style>
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace; font-size: 15px; }
+      .ln { opacity: 0; animation: appear 12s infinite; }
+      @keyframes appear { 0% { opacity: 0; transform: translateY(6px); } 4% { opacity: 1; transform: none; } 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+      .l1 { animation-delay: 0.2s; } .l2 { animation-delay: 1.0s; } .l3 { animation-delay: 1.8s; }
+      .l4 { animation-delay: 2.6s; } .l5 { animation-delay: 3.4s; } .l6 { animation-delay: 3.9s; }
+      .l7 { animation-delay: 4.4s; } .l8 { animation-delay: 5.4s; }
+      .cursor { animation: blink 1s steps(1) infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+      .spark { stroke-dasharray: 600; stroke-dashoffset: 600; animation: draw 12s infinite; animation-delay: 5.8s; }
+      @keyframes draw { 0% { stroke-dashoffset: 600; } 18% { stroke-dashoffset: 0; } 80% { stroke-dashoffset: 0; opacity: 1; } 88%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+      .pulse { animation: pulse 2.4s ease-in-out infinite; transform-origin: 150px 150px; }
+      @keyframes pulse { 0%, 100% { opacity: 0.55; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+      .chip { fill: rgba(255,255,255,0.06); stroke: rgba(255,255,255,0.12); }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="420" fill="url(#bg)"/>
+    <!-- subtle grid -->
+    <g stroke="rgba(255,255,255,0.035)" stroke-width="1">
+      <path d="M0 70H1200M0 140H1200M0 210H1200M0 280H1200M0 350H1200"/>
+      <path d="M100 0V420M200 0V420M300 0V420M400 0V420M500 0V420M600 0V420M700 0V420M800 0V420M900 0V420M1000 0V420M1100 0V420"/>
+    </g>
+    <circle class="pulse" cx="150" cy="150" r="150" fill="url(#glow)"/>
+
+    <!-- logo mark -->
+    <rect x="70" y="70" width="104" height="104" rx="26" fill="url(#mark)"/>
+    <text x="122" y="145" text-anchor="middle" font-size="64" font-weight="700" fill="#ffffff">H</text>
+
+    <text x="70" y="232" font-size="44" font-weight="700" fill="#f0efec">Your own AI agent.</text>
+    <text x="70" y="276" font-size="22" fill="#c3c2b7">Runs at home on one GPU. Reachable from anywhere.</text>
+
+    <!-- chips -->
+    <g font-size="14" fill="#c3c2b7">
+      <rect class="chip" x="70" y="306" width="150" height="30" rx="15"/><text x="145" y="326" text-anchor="middle">Qwen3.5-35B-A3B</text>
+      <rect class="chip" x="230" y="306" width="160" height="30" rx="15"/><text x="310" y="326" text-anchor="middle">llama.cpp · Vulkan</text>
+      <rect class="chip" x="400" y="306" width="100" height="30" rx="15"/><text x="450" y="326" text-anchor="middle">Tailscale</text>
+      <rect class="chip" x="70" y="346" width="150" height="30" rx="15"/><text x="145" y="366" text-anchor="middle">OpenCode-ready</text>
+      <rect class="chip" x="230" y="346" width="160" height="30" rx="15"/><text x="310" y="366" text-anchor="middle">OpenAI-compatible</text>
+      <rect class="chip" x="400" y="346" width="100" height="30" rx="15"/><text x="450" y="366" text-anchor="middle">Private</text>
+    </g>
+
+    <!-- terminal -->
+    <g transform="translate(640 48)">
+      <rect width="500" height="324" rx="14" fill="#0b0c0f" stroke="rgba(255,255,255,0.10)"/>
+      <circle cx="22" cy="20" r="6" fill="#e34948"/><circle cx="42" cy="20" r="6" fill="#eda100"/><circle cx="62" cy="20" r="6" fill="#1baf7a"/>
+      <text x="250" y="25" text-anchor="middle" font-size="13" fill="#898781">~/my-project — opencode · model h/H</text>
+      <line x1="0" y1="40" x2="500" y2="40" stroke="rgba(255,255,255,0.08)"/>
+
+      <g class="mono">
+        <text class="ln l1" x="22" y="72" fill="#c3c2b7"><tspan fill="#3987e5">$</tspan> opencode run "fix the bug in calc.py"</text>
+        <text class="ln l2" x="22" y="102" fill="#898781">&gt; build · H</text>
+        <text class="ln l3" x="22" y="130" fill="#c3c2b7"><tspan fill="#eda100">✱</tspan> Glob "**/calc.py"  <tspan fill="#898781">1 match</tspan></text>
+        <text class="ln l4" x="22" y="158" fill="#c3c2b7"><tspan fill="#3987e5">→</tspan> Read calc.py</text>
+        <text class="ln l5" x="22" y="186" fill="#c3c2b7"><tspan fill="#3987e5">←</tspan> Edit calc.py</text>
+        <text class="ln l6" x="46" y="212" fill="#e66767">-    return a - b  # bug</text>
+        <text class="ln l7" x="46" y="236" fill="#1baf7a">+    return a + b</text>
+        <text class="ln l8" x="22" y="266" fill="#f0efec"><tspan fill="#1baf7a">✓</tspan> add() now returns the sum.<tspan class="cursor" fill="#3987e5"> ▍</tspan></text>
+      </g>
+
+      <!-- live speed sparkline -->
+      <text x="22" y="304" font-size="12" fill="#898781">generation speed</text>
+      <path class="spark" d="M140 300 L170 292 L200 296 L230 286 L260 290 L290 282 L320 286 L350 280 L380 284 L410 279 L440 282" fill="none" stroke="#3987e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="452" y="304" font-size="13" font-weight="600" fill="#f0efec">42 t/s</text>
+    </g>
+  </g>
+</svg>

@@ -1,196 +1,348 @@
-# H: AI agent local, dùng từ máy khác
+<p align="center">
+  <img src="assets/hero.svg" alt="H: your own AI agent. Runs at home on one GPU. Reachable from anywhere." width="100%">
+</p>
 
-**H** là AI agent cá nhân. Nó chạy **Qwen3.5-35B-A3B (Q4_K_M)** trên máy RX 9070 XT (16GB) + 32GB DDR5, rồi cho các máy khác, kể cả khi ở wifi khác, truy cập an toàn.
+<p align="center">
+  <img alt="llama.cpp" src="https://img.shields.io/badge/llama.cpp-b13097-3987e5?style=flat-square">
+  <img alt="Vulkan" src="https://img.shields.io/badge/backend-Vulkan-6250d6?style=flat-square">
+  <img alt="Model" src="https://img.shields.io/badge/model-Qwen3.5--35B--A3B-1baf7a?style=flat-square">
+  <img alt="Tailscale" src="https://img.shields.io/badge/access-Tailscale-242424?style=flat-square">
+  <img alt="OpenCode" src="https://img.shields.io/badge/OpenCode-ready-eb6834?style=flat-square">
+  <img alt="Windows" src="https://img.shields.io/badge/server-Windows%2011-52514e?style=flat-square">
+</p>
 
-```
- Máy khách (wifi khác)                         Máy chủ (nhà bạn)
-┌────────────────────┐   HTTPS (mã hóa)    ┌────────────────────────────────┐
-│ Trình duyệt / app  │ ──── Tailscale ───▶ │ tailscale serve ─▶ 127.0.0.1:8080
-│ ai-chat.py / .ps1  │  (hoặc Cloudflare)  │                  llama-server   │
-│ app OpenAI-compat  │                     │   GPU: attention + KV cache     │
-└────────────────────┘                     │   RAM: MoE experts (--fit)      │
-        + API key                          └────────────────────────────────┘
-```
-
-## Vì sao chọn cách này (best practice)
-
-| Quyết định | Lý do |
-|---|---|
-| **llama.cpp `llama-server`, bản Vulkan** | Với RDNA4 trên Windows, Vulkan là backend ổn định và nhanh nhất. ROCm/HIP trên Windows từng có lỗi crash khi chia model GPU/CPU. vLLM chưa hỗ trợ RDNA4. |
-| **MoE offload (`--fit` / `--n-cpu-moe`)** | Model nặng khoảng 21GB, không vừa 16GB VRAM. Chỉ đẩy expert ra RAM, phần còn lại để trên GPU. Mỗi token chỉ dùng 3B tham số nên vẫn nhanh. |
-| **Server chỉ nghe `127.0.0.1`** | Không lộ ra LAN hay internet trực tiếp. Mọi truy cập từ ngoài phải qua tunnel. |
-| **Bắt buộc API key** | `llama-server` mặc định không có xác thực. Key ngẫu nhiên 256-bit được tạo tự động. |
-| **Tailscale Serve là mặc định** | Không mở port router, có HTTPS, chỉ người bạn mời vào tailnet mới vào được. Đây là cách được khuyên nhiều nhất cho dùng cá nhân. |
-| **Không port-forward** | Port-forward thẳng ra internet thì bot quét được và xài chùa GPU của bạn. |
-| **API chuẩn OpenAI (`/v1`)** | Mọi app hỗ trợ "OpenAI-compatible" đều dùng được. |
-
-## Cấu trúc
-
-```
-local-ai/
-├─ config.ps1         ← chỉnh model, port, context, số người dùng song song
-├─ setup.ps1          ← cài 1 lần: tải llama.cpp Vulkan, tạo API key, cài Tailscale/cloudflared
-├─ start-server.ps1   ← chạy server (lần đầu tự tải model khoảng 21GB)
-├─ expose.ps1         ← publish ra ngoài: tailscale | funnel | cloudflare | stop | status
-├─ monitor.ps1        ← dashboard chart và cảnh báo tại http://localhost:8090 (monitor/dashboard.html)
-└─ client/
-   ├─ ai-chat.ps1     ← tool chat cho máy khách Windows (không cần cài gì)
-   └─ ai-chat.py      ← tool chat cho Windows/macOS/Linux (Python, không cần pip)
-```
+<p align="center">
+  <a href="#-connect-a-machine-in-60-seconds"><b>Quick start</b></a> ·
+  <a href="#%EF%B8%8F-server-setup-a--z"><b>Server setup A → Z</b></a> ·
+  <a href="#-use-h-from-anything"><b>Clients</b></a> ·
+  <a href="#-monitoring-dashboard"><b>Dashboard</b></a> ·
+  <a href="#-performance--tuning"><b>Tuning</b></a> ·
+  <a href="#-troubleshooting"><b>Troubleshooting</b></a> ·
+  <a href="README.vi.md">Tiếng Việt</a>
+</p>
 
 ---
 
-## A. Trên máy chủ
+**H** turns one gaming PC into a private AI server. It runs **Qwen3.5-35B-A3B** with **llama.cpp (Vulkan)** on an AMD **RX 9070 XT (16 GB)** with **32 GB DDR5**. Your laptop, phone and friends' machines can reach it from any Wi-Fi through an encrypted **Tailscale** network. It speaks the **OpenAI API**, so **OpenCode**, editors, SDKs and chat apps work with it out of the box.
 
-Mở PowerShell trong thư mục `local-ai`:
+No cloud bill, no data leaving your network, no ports opened on your router.
+
+<p align="center"><img src="assets/stats.svg" alt="42 tok/s generation · 1,081 tok/s prompt reading · 17 s for an 18.7K-token prompt · 28 s for OpenCode to fix a bug" width="100%"></p>
+
+## ✨ Highlights
+
+|   |   |
+|---|---|
+| 🧠 **A 35B model on a 16 GB card** | Mixture-of-Experts offload: attention and KV cache stay on the GPU, experts live in RAM. llama.cpp's `--fit` places them automatically. |
+| 🛠️ **Built for coding agents** | Tool calling (`--jinja`), 2 parallel slots × 64K context, prompt caching. Tested end to end with OpenCode. |
+| 🔒 **Private by default** | The server binds `127.0.0.1` only and requires a 256-bit API key. Remote access goes through an invite-only Tailscale tailnet over HTTPS. |
+| ⚡ **One-command clients** | A single `irm … \| iex` or `curl … \| bash` connects OpenCode on any Windows, macOS or Linux machine. |
+| 📊 **Live dashboard** | Charts for speed per request, per-slot throughput, cache hits, GPU and VRAM, plus alerts and a filtered log. |
+| 🧩 **Zero dependencies** | Plain PowerShell plus the official llama.cpp build. No Docker, Python or Node needed on the server. |
+
+## 🧭 How it works
+
+<p align="center"><img src="assets/architecture.svg" alt="Clients → Tailscale tailnet → llama-server on the home PC, which splits the model between the RX 9070 XT and DDR5 RAM" width="100%"></p>
+
+---
+
+## ⚡ Connect a machine in 60 seconds
+
+> Use this if an H server is already running and you have its **URL** and **API key** from the owner.
+
+**1. Join the tailnet.** Install [Tailscale](https://tailscale.com/download) and sign in to the tailnet the server owner invited you to.
+
+**2. Run one command.** It installs OpenCode if needed, checks the server and your key, writes the OpenCode config with H as the default model, and restarts OpenCode's background service.
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1 | iex
+```
+
+**macOS / Linux**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | bash
+```
+
+**3. Code.**
+
+```bash
+cd your-project
+opencode
+```
+
+<details>
+<summary><b>Non-interactive install (scripts, dotfiles, CI)</b></summary>
+
+```powershell
+# Windows
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1))) -Url https://YOUR-PC.YOUR-TAILNET.ts.net -Key sk-local-...
+```
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | H_URL=https://YOUR-PC.YOUR-TAILNET.ts.net H_KEY=sk-local-... bash
+```
+
+An existing `~/.config/opencode/opencode.json` is backed up before it is replaced.
+</details>
+
+---
+
+## 🛠️ Server setup, A → Z
+
+```mermaid
+flowchart LR
+  A["🧰 A · Prepare PC"] --> B["📥 B · Clone"] --> C["⚙️ C · setup.ps1"] --> D["🚀 D · Start H"]
+  D --> E["✅ E · Local test"] --> F["🔒 F · Tailscale Serve"] --> G["👥 G · Invite"] --> H["🧑‍💻 H · Connect clients"] --> I["📊 I · Dashboard"]
+```
+
+### Requirements
+
+| | Tested on | Minimum |
+|---|---|---|
+| GPU | AMD Radeon RX 9070 XT, 16 GB | Any Vulkan GPU with ≥ 12 GB (NVIDIA works too) |
+| RAM | 32 GB DDR5-5200, dual channel | 32 GB (the experts live here) |
+| CPU | Intel i5-12400F (6 cores) | 6 cores |
+| Disk | — | 25 GB free (model 20.5 GB) |
+| OS | Windows 11 Pro | Windows 10/11 with `winget` |
+
+### A · Prepare the PC
+
+1. Update the GPU driver. For AMD that means the latest **Adrenalin**, which RDNA4 needs.
+2. Turn off sleep: **Settings → System → Power → Sleep: Never**. A sleeping server is an offline server.
+
+### B · Get the code
+
+```powershell
+winget install --id Git.Git -e
+git clone https://github.com/hoaiphongdev/H.git
+cd H
+```
+
+### C · Install llama.cpp, create the API key, install Tailscale
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Tailscale
 ```
 
-- Lệnh này tải llama.cpp Vulkan mới nhất từ GitHub chính chủ (`ggml-org/llama.cpp`) vào `bin\`, tạo `.apikey` và cài Tailscale.
-- Sau khi cài xong, mở Tailscale và đăng nhập.
-- Dòng `--list-devices` phải hiện **AMD Radeon RX 9070 XT**.
+The script:
+- finds the newest **Windows Vulkan** build on the official `ggml-org/llama.cpp` releases, even when the GitHub API is rate-limited, and unpacks it into `bin\`;
+- prints the GPUs llama.cpp can see. You should see your card, for example `Vulkan0: AMD Radeon RX 9070 XT (16304 MiB)`;
+- creates a random 256-bit key in `.apikey`. This file is git-ignored and must stay secret;
+- installs Tailscale. Add `-Cloudflared` if you also want the Cloudflare quick-tunnel option.
+
+### D · Start H
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start-server.ps1
 ```
 
-- Lần đầu sẽ tải model về cache. Chờ đến khi thấy dòng `server is listening`.
-- Thử ngay trên máy chủ: mở http://127.0.0.1:8080. Đây là giao diện chat có sẵn. Vào Settings và dán API key (`Get-Content .apikey`).
+The first run downloads the model, about 20.5 GB. Wait for `server is listening on http://127.0.0.1:8080`. Later starts load from cache in about 15 seconds. Keep this window open, because closing it stops H.
 
-Mở **cửa sổ PowerShell thứ hai**:
+### E · Test locally
+
+Open **http://127.0.0.1:8080** for the built-in chat UI and paste your key in Settings. You can also test from the terminal:
 
 ```powershell
+$key = Get-Content .apikey -Raw
+curl.exe http://127.0.0.1:8080/v1/chat/completions -H "Authorization: Bearer $key" -H "Content-Type: application/json" `
+  -d '{\"model\":\"H\",\"messages\":[{\"role\":\"user\",\"content\":\"What is your name?\"}]}'
+```
+
+### F · Put it on your tailnet
+
+```powershell
+& "C:\Program Files\Tailscale\tailscale.exe" up      # sign in (opens a link)
 powershell -ExecutionPolicy Bypass -File .\expose.ps1 tailscale
 ```
 
-Lệnh này in ra URL dạng `https://<tên-máy>.<tailnet>.ts.net`. Đưa **URL + API key** cho người dùng.
+The first time, Tailscale prints a link to **enable Serve/HTTPS** for your tailnet. Open it, click Enable, then run `expose.ps1 tailscale` again. You get a permanent URL like:
 
-### Chọn cách publish
+```
+https://YOUR-PC.YOUR-TAILNET.ts.net  →  proxy http://127.0.0.1:8080
+```
 
-| Lệnh | Ai vào được | Người dùng cần | Khi nào dùng |
+<details>
+<summary><b>Other ways to publish</b></summary>
+
+| Command | Who can reach it | Client needs | Use when |
 |---|---|---|---|
-| `expose.ps1 tailscale` | Chỉ máy trong tailnet của bạn | Cài Tailscale và được bạn mời (Tailscale admin → Share / Invite users) | **Mặc định, an toàn nhất** |
-| `expose.ps1 funnel` | Ai có URL (và API key mới dùng được) | Không cần gì | Bạn bè không muốn cài Tailscale |
-| `expose.ps1 cloudflare` | Ai có URL tạm thời `*.trycloudflare.com` | Không cần gì | Thử nhanh. URL đổi mỗi lần chạy. Cần `setup.ps1 -Cloudflared` |
+| `expose.ps1 tailscale` | Only devices in your tailnet | Tailscale | **Default, the safest option** |
+| `expose.ps1 funnel` | Anyone with the URL (the API key still gates use) | Nothing | Friends who won't install Tailscale |
+| `expose.ps1 cloudflare` | Anyone with a temporary `*.trycloudflare.com` URL | Nothing | Quick demos. The URL changes on every run |
+| `expose.ps1 stop` | – | – | Turn off Tailscale serve/funnel |
+</details>
 
-> Funnel lần đầu có thể yêu cầu bật quyền Funnel trong trang admin Tailscale. Làm theo link nó in ra.
+### G · Invite devices and people
+
+- **Your own devices:** install Tailscale and sign in with the same account. That's all.
+- **Friends:** open the Tailscale admin console and either invite them as users or use **Share** on the server machine only.
+
+### H · Connect clients
+
+Send each person two things: the **URL** and the **API key** (`Get-Content .apikey`). They run the [60-second one-liner](#-connect-a-machine-in-60-seconds). OpenCode on the server itself can use `http://127.0.0.1:8080` with the same script:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\client\setup-opencode.ps1 -Url http://127.0.0.1:8080 -Key (Get-Content .apikey -Raw)
+```
+
+### I · Open the dashboard
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\monitor.ps1     # opens http://localhost:8090
+```
+
+> **Daily routine:** run `start-server.ps1`. Tailscale Serve remembers its config, so `expose.ps1` is a one-time step. Add `monitor.ps1` when you want to watch.
 
 ---
 
-## B. Trên máy khách
+## 💻 Use H from anything
 
-**Cách 1: Trình duyệt.** Mở URL server, vào Settings và dán API key.
-
-**Cách 2: Tool chat terminal.** Copy thư mục `client/` sang máy khách.
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\ai-chat.ps1 -Setup
-```
-
-Trên macOS, Linux, hoặc Windows có Python:
-
-```
-python ai-chat.py --setup
-```
-
-- Nhập URL và key một lần, thông tin được lưu ở `~/.local-ai-client.json`.
-- Sau đó chỉ cần chạy `ai-chat.ps1` hoặc `ai-chat.py`. Hỏi nhanh: `python ai-chat.py "câu hỏi"`.
-
-**Cách 3: App bất kỳ hỗ trợ OpenAI API** (Open WebUI, Chatbox, Continue trong VS Code, Cursor, LibreChat, SDK `openai`...):
-
-| Trường | Giá trị |
+| Client | How |
 |---|---|
-| Base URL | `https://<tên-máy>.<tailnet>.ts.net/v1` |
-| API key | nội dung file `.apikey` |
-| Model | `H` |
-| System prompt (nên đặt) | `Bạn là H, trợ lý AI chạy local.` |
+| **OpenCode** | [One-liner](#-connect-a-machine-in-60-seconds), or copy [`client/opencode.json`](client/opencode.json) and set your URL and key |
+| **Browser** | Open the URL. The llama.cpp chat UI is built in; paste the key in Settings |
+| **Terminal chat** | [`client/ai-chat.ps1`](client/ai-chat.ps1) for Windows (nothing to install), [`client/ai-chat.py`](client/ai-chat.py) for any OS (stdlib only) |
+| **Any OpenAI-compatible app** | Base URL `https://YOUR-PC.YOUR-TAILNET.ts.net/v1` · key from `.apikey` · model `H` |
 
-> Giao diện web: vào Settings → System Message và dán câu trên để model tự xưng là H.
+```python
+from openai import OpenAI
 
-Ví dụ bằng `curl`:
-
+client = OpenAI(base_url="https://YOUR-PC.YOUR-TAILNET.ts.net/v1", api_key="sk-local-...")
+reply = client.chat.completions.create(
+    model="H",
+    messages=[{"role": "user", "content": "Explain Mixture-of-Experts in two sentences."}],
+)
+print(reply.choices[0].message.content)
 ```
-curl https://<url>/v1/chat/completions -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"xin chào\"}]}"
+
+<details>
+<summary><b>Manual OpenCode config</b> (<code>~/.config/opencode/opencode.json</code>)</summary>
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "h/H",
+  "providers": {
+    "h": {
+      "name": "H (local AI)",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://YOUR-PC.YOUR-TAILNET.ts.net/v1", "apiKey": "sk-local-...", "timeout": false },
+      "models": {
+        "H": {
+          "modelID": "H",
+          "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
+          "limit": { "context": 65536, "output": 16384 }
+        }
+      }
+    }
+  }
+}
 ```
 
-**Cách 4: OpenCode (coding agent trong terminal).** H hỗ trợ tool calling (server chạy với `--jinja`) và mỗi slot có 64K context, đủ cho OpenCode đọc và sửa code.
-
-1. Cài OpenCode: https://opencode.ai
-2. Copy [`client/opencode.json`](client/opencode.json) vào **thư mục gốc project code** của bạn, hoặc vào config chung `~/.config/opencode/opencode.json`. Sửa `baseURL` nếu URL Tailscale của bạn khác.
-3. Đặt API key vào biến môi trường (không ghi key vào file):
-
-   ```powershell
-   [Environment]::SetEnvironmentVariable("H_API_KEY", "<nội dung .apikey>", "User")
-   ```
-
-   Trên macOS/Linux: `export H_API_KEY=<key>` trong `~/.zshrc` hoặc `~/.bashrc`.
-4. Mở terminal mới, `cd` vào project và chạy `opencode`. Model mặc định là `h/H`, đổi bằng lệnh `/models`.
-
-> Dùng OpenCode ngay trên máy chủ: đổi `baseURL` thành `http://127.0.0.1:8080/v1`.
-
-> **Báo lỗi `Invalid API Key`?** OpenCode chạy một service nền, và service này đọc config cùng biến môi trường lúc khởi động. Sau khi sửa config hoặc đặt `H_API_KEY`, hãy chạy `opencode service restart` rồi mở lại app OpenCode.
+After editing, run `opencode service restart` and reopen the OpenCode app. The background service only reads the config when it starts.
+</details>
 
 ---
 
-## C. Tinh chỉnh hiệu năng (`config.ps1`)
+## 📊 Monitoring dashboard
 
-- **Mặc định `$NCpuMoe = -1`**: llama.cpp tự tính (`--fit`) bao nhiêu phần đẩy ra RAM. Nên thử cách này trước.
-- **Chỉnh tay**: đặt `$NCpuMoe` khoảng 20–30.
-  - Báo thiếu VRAM: tăng lên.
-  - VRAM còn dư nhiều (xem Task Manager → GPU → Dedicated memory): giảm xuống để nhanh hơn.
-- **Context**: `$CtxSize = 131072` chia cho `$Parallel = 2` slot, mỗi slot 64K token. Mức này cần thiết cho OpenCode. Nếu chỉ mình bạn dùng, đặt `$Parallel = 1` để có 128K. Nhớ đặt `limit.context` trong `opencode.json` bằng context mỗi slot.
-- **Tốc độ đo thực tế** (RX 9070 XT 16GB, DDR5-5200, i5-12400F, llama.cpp b13097 Vulkan, ngày 2026-12-09):
+`monitor.ps1` serves a live dashboard on **localhost:8090**, refreshed every 2 seconds. It reads llama-server's `/health`, `/metrics` and `/slots`, parses the server log, and samples Windows GPU/RAM counters. The API key never reaches the browser. The dashboard labels are in Vietnamese.
 
-  | Chỉ số | Kết quả |
-  |---|---|
-  | Sinh chữ | **~40–42 token/s** |
-  | Đọc prompt 18.7K token | **~1.080 token/s** (17 giây) |
-  | RAM server dùng | ~11.8 GB |
-  | OpenCode sửa bug một file qua Tailscale | 28 giây |
+<p align="center"><img src="assets/dashboard.png" alt="H monitor dashboard: alerts, stat tiles, speed charts, per-slot throughput, cache usage, GPU, slots, events and request table" width="100%"></p>
 
-- **Đã thử và loại bỏ**:
-  - `-ub 2048` làm đọc prompt chậm còn 256 tok/s.
-  - Dùng mmap thay vì `--load-mode none` chỉ đạt 345 tok/s.
-  - `-ngl all` làm `--fit` ngừng tự chia model giữa GPU và RAM.
-- **Đổi model**: sửa `$ModelRepo` rồi chạy lại `start-server.ps1`.
+| Panel | What it tells you |
+|---|---|
+| **Alerts** | Server down, queued requests, errors, bad API-key attempts, truncated context, slow generation |
+| **Speed per request** | Generation and prompt-reading tok/s over time. Hover any point for details |
+| **Live per-slot speed** | Shows that two concurrent requests split throughput (≈ 42 → 15 tok/s each) |
+| **Tokens per request** | New prompt tokens vs tokens reused from cache. OpenCode hits the cache a lot |
+| **GPU / slots** | GPU % over 30 minutes and context used per slot |
+| **Events & requests** | The log, filtered and deduplicated (`Invalid API Key ×10`), plus a full request table |
 
-## C2. Dashboard theo dõi (chart + cảnh báo)
+---
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\monitor.ps1
+## 🚀 Performance & tuning
+
+<p align="center"><img src="assets/tuning.svg" alt="Prompt processing: -ub 2048 256 tok/s, default mmap 345 tok/s, --load-mode none 1,081 tok/s" width="100%"></p>
+
+All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan) on 2026-12-09.
+
+| Metric | Result |
+|---|---|
+| Generation, 1 active request | **~40–42 tok/s** |
+| Generation, 2 concurrent requests | ~15 tok/s each |
+| Prompt reading (18.7K tokens) | **~1,080 tok/s** (17 s) |
+| Server RAM | ~12–14 GB |
+| Cold start (model cached) | ~15 s |
+
+**What we learned**
+- **Never pass `-ngl all` with a model that doesn't fit.** It disables `--fit`, so llama.cpp stops placing experts in RAM automatically.
+- **`--load-mode none` gave a 3.1× faster prompt read** than the default mmap when experts sit in RAM. llama.cpp even prints a hint about this.
+- **A bigger micro-batch (`-ub 2048`) was slower.** It costs VRAM, which pushes more experts to RAM. Keep 512.
+- **Qwen3.5-35B-A3B uses hybrid attention**, mostly linear layers, so its KV cache is small. 128K total context fits.
+
+<details>
+<summary><b>Knobs in <code>config.ps1</code></b></summary>
+
+| Setting | Default | Notes |
+|---|---|---|
+| `$AgentName` | `H` | Model alias shown in `/v1/models` |
+| `$ModelRepo` | `unsloth/Qwen3.5-35B-A3B-GGUF:Q4_K_M` | Any GGUF on Hugging Face (`user/repo:QUANT`) |
+| `$CtxSize` | `131072` | Total context, split across slots |
+| `$Parallel` | `2` | Concurrent requests. Use `1` for 128K in a single slot |
+| `$NCpuMoe` | `-1` | `-1` lets `--fit` decide. 0–40 forces N layers of experts to the CPU |
+| `$BatchSize` | `512` | Micro-batch size. Measured best value |
+| `$EnableVision` | `$false` | Loads the vision projector (needs more VRAM) |
+</details>
+
+---
+
+## 🔐 Security model
+
+- ✅ `llama-server` listens on **127.0.0.1 only**, so nothing on your LAN or the internet can reach it directly.
+- ✅ Every `/v1`, `/metrics` and `/slots` call needs the **API key**. Requests without it get `401`.
+- ✅ Remote access is **Tailscale Serve**: WireGuard encryption, HTTPS, and only devices you invite.
+- ✅ The dashboard listens on **localhost** and never sends the key to the browser.
+- ❌ Don't change `--host` to `0.0.0.0`, and don't port-forward 8080 on your router.
+- 🔁 **Rotate the key:** delete `.apikey`, run `setup.ps1`, restart the server, and re-run the client one-liner on each machine.
+
+## 🧯 Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `--list-devices` doesn't show your GPU | Update the GPU driver (AMD Adrenalin for RDNA4) |
+| Out of memory or crash while loading | Set `$NCpuMoe = 30` or lower `$CtxSize`. Make sure `-ngl` isn't forced |
+| OpenCode says `Invalid API Key` | Run `opencode service restart` and reopen the app. The service caches config and environment at startup |
+| Generation suddenly drops to ~15 tok/s | Two requests are running at once. That's expected (see the live per-slot chart) |
+| Client can't connect | Is `start-server.ps1` running? Is the client signed in to the **same** tailnet? |
+| `Serve is not enabled on your tailnet` | Open the link Tailscale prints and click Enable, then run `expose.ps1 tailscale` again |
+| Script blocked | Run it with `powershell -ExecutionPolicy Bypass -File …` |
+
+## 📁 Project structure
+
+```
+H/
+├─ config.ps1              settings: model, context, slots, batch
+├─ setup.ps1               one-time: llama.cpp Vulkan, API key, Tailscale/cloudflared
+├─ start-server.ps1        runs llama-server (127.0.0.1, API key, --jinja, --fit)
+├─ expose.ps1              tailscale | funnel | cloudflare | stop | status
+├─ monitor.ps1             live dashboard on localhost:8090
+├─ monitor/dashboard.html  dashboard UI (SVG charts, no dependencies)
+├─ client/
+│  ├─ setup-opencode.ps1   one-command OpenCode setup (Windows)
+│  ├─ setup-opencode.sh    one-command OpenCode setup (macOS / Linux)
+│  ├─ opencode.json        manual OpenCode config template
+│  ├─ ai-chat.ps1          terminal chat (Windows, nothing to install)
+│  └─ ai-chat.py           terminal chat (any OS, stdlib only)
+└─ assets/                 README visuals
 ```
 
-Lệnh này tự mở http://localhost:8090. Dashboard chỉ mở được trên máy chủ, và API key không bao giờ được gửi tới trình duyệt.
+## 🙏 Built on
 
-| Phần | Cho biết |
-|---|---|
-| Cảnh báo đầu trang | Server mất kết nối, request xếp hàng, lỗi, gọi sai API key, bị cắt context, sinh chậm |
-| Ô số liệu | Tốc độ sinh và tốc độ đọc prompt của request gần nhất, slot bận, VRAM, RAM |
-| Chart theo request | Tốc độ sinh và tốc độ đọc prompt theo thời gian. Rê chuột để xem chi tiết |
-| Tốc độ sinh trực tiếp | Từng slot theo thời gian thực. Thấy rõ khi 2 request chạy cùng lúc thì chia nhau tốc độ |
-| Token mỗi request | Phần prompt xử lý mới so với phần lấy từ cache (OpenCode dùng cache nhiều) |
-| GPU / Slot | % GPU trong 30 phút gần nhất, context đang dùng ở mỗi slot |
-| Bảng sự kiện và request | Log đã lọc sẵn, cảnh báo lặp liền nhau được gộp (×10) |
+[llama.cpp](https://github.com/ggml-org/llama.cpp) · [Qwen3.5](https://huggingface.co/Qwen) · [Unsloth GGUF](https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF) · [Tailscale](https://tailscale.com) · [OpenCode](https://opencode.ai)
 
-Dữ liệu lấy từ `/health`, `/metrics`, `/slots` của llama-server, file log trong `logs\`, và perf counter của Windows. Lấy mẫu mỗi 2 giây, lưu trong RAM 30 phút gần nhất.
-
-## D. Bảo mật: nên và không nên
-
-- ✅ Giữ `.apikey` bí mật. Bị lộ thì xóa file, chạy lại `setup.ps1` để tạo key mới, rồi khởi động lại server.
-- ✅ Ưu tiên `tailscale` hơn `funnel`/`cloudflare`.
-- ✅ Tắt publish khi không dùng: `.\expose.ps1 stop`.
-- ❌ Không đổi `--host` thành `0.0.0.0`.
-- ❌ Không port-forward 8080 trên router.
-
-## E. Lỗi thường gặp
-
-| Triệu chứng | Cách xử lý |
-|---|---|
-| `--list-devices` không thấy GPU | Cập nhật driver AMD Adrenalin mới nhất |
-| Crash hoặc báo out of memory khi load | Đặt `$NCpuMoe = 30` hoặc giảm `$CtxSize` |
-| Máy khách báo 401 | Sai API key |
-| Máy khách không kết nối được | Server và `expose.ps1` có đang chạy không? Với Tailscale: máy khách đã vào tailnet chưa? |
-| Script bị chặn | Chạy bằng `powershell -ExecutionPolicy Bypass -File ...` |
-| Máy chủ ngủ là mất kết nối | Settings → Power → Sleep: Never |
+<p align="center"><sub>Personal project · runs on one PC under a desk · made with ☕ and a lot of tok/s</sub></p>
