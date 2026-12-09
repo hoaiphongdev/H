@@ -23,8 +23,12 @@ $Profiles = @{
         Source   = @("-m", "$env:USERPROFILE\models\Qwen4-35B-A3B\Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf")
         Label    = "Qwen4-35B-A3B UD-IQ4_XS"
         CtxSize  = 262144          # model hỗ trợ tới 1,048,576 — tăng dần nếu VRAM đủ
-        LoadMode = "mmap"          # bắt buộc mmap để engram ở lại SSD (lazy mode)
-        Extra    = @("--lazy-mode", "on", "-ot", "per_layer_token_embd=CPU",
+        LoadMode = "mmap"          # bắt buộc mmap để engram ở lại SSD (lazy mode). "none" làm RAM đầy 29/32 GB -> chậm hơn
+        # KHÔNG dùng -ot (theo Unsloth): nó tắt --fit -> model tràn sang "shared GPU memory", chỉ còn ~12 tok/s (đã đo)
+        # Đo trên RX 9070 XT 16GB + 32GB DDR5 (2026-12-09): sinh ~22-26 tok/s, đọc prompt chỉ ~122 tok/s
+        # (Qwen3.5: ~33-42 / ~1,080) -> máy này nên dùng qwen3.5. Thử qwen4 khi có GPU >= 24GB.
+        Extra    = @("--lazy-mode", "on",
+                     "--spec-type", "draft-mtp", "--spec-draft-n-max", "2",
                      "--temp", "1.0", "--top-p", "0.95", "--top-k", "20", "--min-p", "0.0")
     }
 }

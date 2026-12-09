@@ -51,9 +51,14 @@ Write-Host "Agent   : $AgentName" -ForegroundColor Cyan
 Write-Host "Model   : $ModelRepo  (profile $ModelProfile · $Parallel slot · context $CtxSize)" -ForegroundColor Cyan
 Write-Host "Local   : http://127.0.0.1:$Port   (web chat + API /v1)" -ForegroundColor Cyan
 Write-Host "Log     : $log"
-Write-Host "Lần đầu sẽ tải model (~21GB) — chờ đến khi thấy 'server is listening'.`n"
+Write-Host "Nếu model chưa có trên máy, llama-server sẽ tự tải về trước. Chờ dòng 'listening on'."
+Write-Host "ĐỪNG đóng cửa sổ này — đóng là tắt H. Muốn tắt: just down`n" -ForegroundColor Yellow
 
-# Ghi log ra file đồng thời hiện trên màn hình. Ctrl+C để dừng.
+# Ghi log ra file (UTF-8, để dashboard đọc được) đồng thời hiện trên màn hình. Ctrl+C để dừng.
 # (llama-server ghi log ra stderr; PowerShell 5.1 không được dừng vì việc đó)
 $ErrorActionPreference = "Continue"
-& $serverExe @srvArgs 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $log
+$logWriter = New-Object IO.StreamWriter($log, $true, (New-Object Text.UTF8Encoding($false)))
+$logWriter.AutoFlush = $true
+try {
+    & $serverExe @srvArgs 2>&1 | ForEach-Object { $line = "$_"; $logWriter.WriteLine($line); $line }
+} finally { $logWriter.Close() }

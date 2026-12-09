@@ -318,6 +318,18 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 - **`--load-mode none` gave a 3.1× faster prompt read** than the default mmap when experts sit in RAM. llama.cpp even prints a hint about this.
 - **A bigger micro-batch (`-ub 2048`) was slower.** It costs VRAM, which pushes more experts to RAM. Keep 512.
 - **Qwen3.5-35B-A3B uses hybrid attention**, mostly linear layers, so its KV cache is small. The full 262K context fits in one slot.
+- **Qwen4-35B-A3B (UD-IQ4_XS) doesn't fit this machine well.** It is available as `$ModelProfile = "qwen4"`, measured on 2026-12-09:
+
+  | Qwen4 setup | Generation | Prompt reading (18.7K) |
+  |---|---|---|
+  | Unsloth's `-ot per_layer_token_embd=CPU` | 12 tok/s (disables `--fit`, spills into shared GPU memory) | – |
+  | `mmap` + `--lazy-mode on` | ~22 tok/s | – |
+  | + MTP (`--spec-type draft-mtp`) | ~22–26 tok/s | **122 tok/s** |
+  | + `--moe-cache-mib 2048` | 12 tok/s | – |
+  | `--load-mode none` (engram in RAM) | 14.5 tok/s, RAM 29/32 GB | 112 tok/s |
+  | **Qwen3.5 (shipped)** | **33–42 tok/s** | **1,080 tok/s** |
+
+  Its 11.5 GB engram has to be read from the SSD (mmap), and that makes long prompts about 9× slower. Try it again on a GPU with 24 GB or more.
 
 <details>
 <summary><b>Knobs in <code>config.ps1</code></b></summary>
