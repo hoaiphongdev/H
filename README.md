@@ -129,6 +129,8 @@ curl https://<url>/v1/chat/completions -H "Authorization: Bearer <key>" -H "Cont
 
 > Dùng OpenCode ngay trên máy chủ: đổi `baseURL` thành `http://127.0.0.1:8080/v1`.
 
+> **Báo lỗi `Invalid API Key`?** OpenCode chạy một service nền, và service này đọc config cùng biến môi trường lúc khởi động. Sau khi sửa config hoặc đặt `H_API_KEY`, hãy chạy `opencode service restart` rồi mở lại app OpenCode.
+
 ---
 
 ## C. Tinh chỉnh hiệu năng (`config.ps1`)
