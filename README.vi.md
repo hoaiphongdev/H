@@ -2,6 +2,8 @@
 
 > 🇬🇧 Bản tiếng Anh đầy đủ (có hình minh họa, hướng dẫn từ A đến Z, script cài OpenCode một lệnh): [README.md](README.md)
 >
+> **Bật tất cả:** `just up` bật server và mở **H Control** (http://localhost:8090). H Control gồm trang Tổng quan với chart, và trang API keys để thêm, đặt tên, bật/tắt, xoá key. Tắt tất cả bằng `just down`. Gõ `just` để xem danh sách lệnh.
+>
 > **Cài OpenCode trên máy khác chỉ với một lệnh:** Windows `irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1 | iex`, macOS/Linux `curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | bash`
 
 **H** là AI agent cá nhân. Nó chạy **Qwen3.5-35B-A3B (Q4_K_M)** trên máy RX 9070 XT (16GB) + 32GB DDR5, rồi cho các máy khác, kể cả khi ở wifi khác, truy cập an toàn.

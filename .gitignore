@@ -1,3 +1,5 @@
 .apikey
 bin/
 logs/
+keys.json
+.apikeys

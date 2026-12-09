@@ -12,12 +12,23 @@ if (-not (Test-Path $serverExe)) { throw "Chưa có llama-server. Chạy .\setup
 if (-not (Test-Path $ApiKeyFile)) { throw "Chưa có API key. Chạy .\setup.ps1 trước." }
 $apiKey = (Get-Content $ApiKeyFile -Raw).Trim()
 
+# Nhiều key (quản lý ở http://localhost:8090/keys): keys.json -> .apikeys (mỗi dòng 1 key)
+$keysJson = Join-Path $Root "keys.json"
+$keyList  = Join-Path $Root ".apikeys"
+$useKeyFile = $false
+if (Test-Path $keysJson) {
+    $parsed = (Get-Content $keysJson -Raw -Encoding UTF8) | ConvertFrom-Json
+    $lines = foreach ($k in $parsed) { if ($k.enabled) { "# $($k.name -replace '[\r\n]', ' ')"; $k.key } }
+    [IO.File]::WriteAllText($keyList, (($lines -join "`n") + "`n"), (New-Object Text.UTF8Encoding($false)))
+    $useKeyFile = $true
+    Write-Host ("Keys    : {0} key đang bật (keys.json)" -f (@($parsed | Where-Object { $_.enabled }).Count)) -ForegroundColor Cyan
+}
+
 $srvArgs = @(
     "-hf", $ModelRepo,
     "--alias", $AgentName,
     "--host", "127.0.0.1",
     "--port", $Port,
-    "--api-key", $apiKey,
     "-c", $CtxSize,
     "-np", $Parallel,
     "-t", $Threads,
@@ -27,6 +38,8 @@ $srvArgs = @(
     "--jinja",          # chat template chuẩn -> tool calling cho OpenCode/agent
     "--metrics"
 )
+if ($useKeyFile)       { $srvArgs += @("--api-key-file", $keyList) }
+else                   { $srvArgs += @("--api-key", $apiKey) }
 if ($NCpuMoe -ge 0)    { $srvArgs += @("--n-cpu-moe", $NCpuMoe) }
 if (-not $EnableVision) { $srvArgs += "--no-mmproj" }
 

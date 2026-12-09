@@ -37,7 +37,7 @@ No cloud bill, no data leaving your network, no ports opened on your router.
 | 🛠️ **Built for coding agents** | Tool calling (`--jinja`), 2 parallel slots × 64K context, prompt caching. Tested end to end with OpenCode. |
 | 🔒 **Private by default** | The server binds `127.0.0.1` only and requires a 256-bit API key. Remote access goes through an invite-only Tailscale tailnet over HTTPS. |
 | ⚡ **One-command clients** | A single `irm … \| iex` or `curl … \| bash` connects OpenCode on any Windows, macOS or Linux machine. |
-| 📊 **Live dashboard** | Charts for speed per request, per-slot throughput, cache hits, GPU and VRAM, plus alerts and a filtered log. |
+| 📊 **H Control** | One local page with live charts (speed, per-slot throughput, cache, GPU), alerts, and **named API keys** you can add, rename, disable or delete. |
 | 🧩 **Zero dependencies** | Plain PowerShell plus the official llama.cpp build. No Docker, Python or Node needed on the server. |
 
 ## 🧭 How it works
@@ -185,13 +185,29 @@ Send each person two things: the **URL** and the **API key** (`Get-Content .apik
 powershell -ExecutionPolicy Bypass -File .\client\setup-opencode.ps1 -Url http://127.0.0.1:8080 -Key (Get-Content .apikey -Raw)
 ```
 
-### I · Open the dashboard
+### I · Open H Control
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\monitor.ps1     # opens http://localhost:8090
+just up        # starts the server in its own window, waits until it is healthy, then opens H Control
 ```
 
-> **Daily routine:** run `start-server.ps1`. Tailscale Serve remembers its config, so `expose.ps1` is a one-time step. Add `monitor.ps1` when you want to watch.
+> **Daily routine:** `just up` to start, `just down` to stop. Tailscale Serve remembers its config, so `expose` is a one-time step.
+
+### ⌨️ `just` commands
+
+Install once with `winget install Casey.Just`, then run these from the repo folder:
+
+| Command | What it does |
+|---|---|
+| `just up` | ★ Start the server (own window) and open **H Control** at localhost:8090 |
+| `just down` | Stop the server and the dashboard |
+| `just restart` | `down` then `up` |
+| `just status` | Server health and Tailscale Serve status |
+| `just server` / `just dash` | Run only the server, or only the dashboard, in this terminal |
+| `just logs` | Follow the server log |
+| `just expose [mode]` | `tailscale` (default), `funnel`, `cloudflare`, `stop`, `status` |
+| `just setup` / `just update` | First-time install / update llama.cpp to the newest build |
+| `just opencode` | Point OpenCode on this machine at H |
 
 ---
 
@@ -244,11 +260,23 @@ After editing, run `opencode service restart` and reopen the OpenCode app. The b
 
 ---
 
-## 📊 Monitoring dashboard
+## 📊 H Control: dashboard and API keys
 
-`monitor.ps1` serves a live dashboard on **localhost:8090**, refreshed every 2 seconds. It reads llama-server's `/health`, `/metrics` and `/slots`, parses the server log, and samples Windows GPU/RAM counters. The API key never reaches the browser. The dashboard labels are in Vietnamese.
+`just up` (or `monitor.ps1`) serves **H Control** on **localhost:8090**: one page with two views, **Overview** and **API keys**, and a sidebar to switch between them. It's built with Tailwind and Lucide icons, has light and dark themes, and refreshes every 2 seconds. It only listens on localhost. The UI labels are in Vietnamese.
 
-<p align="center"><img src="assets/dashboard.png" alt="H monitor dashboard: alerts, stat tiles, speed charts, per-slot throughput, cache usage, GPU, slots, events and request table" width="100%"></p>
+<p align="center"><img src="assets/dashboard.png" alt="H Control overview: alerts, stat tiles, speed charts, per-slot throughput, cache usage, GPU, slots, events and request table" width="100%"></p>
+
+### 🔑 Named API keys
+
+Give every person or device its own key, and switch it off or delete it whenever you like.
+
+<p align="center"><img src="assets/keys.png" alt="H Control API keys view" width="100%"></p>
+
+- **Add key**: type a name ("Nam's laptop") and you get a fresh 256-bit key. **Copy message** gives you a ready-to-send text with the URL, the key and the OpenCode one-liner.
+- **Rename** (click the name), **show/copy**, **enable/disable** (toggle), **delete** (with a confirmation).
+- llama-server reads keys only at startup (`--api-key-file`). When the active key set changes, a banner offers **Apply & restart**, which takes about 15 seconds.
+- The owner key (`.apikey`) is locked on so the dashboard and local tools keep working. Keys are stored in `keys.json`, which is git-ignored.
+- Write actions require a custom header, so other websites can't trigger them from your browser (CSRF-safe).
 
 | Panel | What it tells you |
 |---|---|
@@ -304,7 +332,7 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 - ✅ Remote access is **Tailscale Serve**: WireGuard encryption, HTTPS, and only devices you invite.
 - ✅ The dashboard listens on **localhost** and never sends the key to the browser.
 - ❌ Don't change `--host` to `0.0.0.0`, and don't port-forward 8080 on your router.
-- 🔁 **Rotate the key:** delete `.apikey`, run `setup.ps1`, restart the server, and re-run the client one-liner on each machine.
+- 🔑 **One key per person or device.** Revoke a single person in H Control (toggle off or delete, then Apply) without touching anyone else.
 
 ## 🧯 Troubleshooting
 
@@ -322,12 +350,14 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 
 ```
 H/
+├─ justfile                just up / down / restart / status / logs / expose …
+├─ up.ps1 · down.ps1       start server + H Control in one go / stop both
 ├─ config.ps1              settings: model, context, slots, batch
 ├─ setup.ps1               one-time: llama.cpp Vulkan, API key, Tailscale/cloudflared
-├─ start-server.ps1        runs llama-server (127.0.0.1, API key, --jinja, --fit)
+├─ start-server.ps1        runs llama-server (127.0.0.1, --api-key-file, --jinja, --fit)
 ├─ expose.ps1              tailscale | funnel | cloudflare | stop | status
-├─ monitor.ps1             live dashboard on localhost:8090
-├─ monitor/dashboard.html  dashboard UI (SVG charts, no dependencies)
+├─ monitor.ps1             H Control backend on localhost:8090 (stats + key API)
+├─ monitor/app.html        H Control UI: Overview + API keys (Tailwind, Lucide, SVG charts)
 ├─ client/
 │  ├─ setup-opencode.ps1   one-command OpenCode setup (Windows)
 │  ├─ setup-opencode.sh    one-command OpenCode setup (macOS / Linux)

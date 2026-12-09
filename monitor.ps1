@@ -20,7 +20,7 @@ $ErrorActionPreference = "Stop"
 $ApiKey   = (Get-Content $ApiKeyFile -Raw).Trim()
 $Base     = "http://127.0.0.1:$Port"
 $AuthHdr  = @{ Authorization = "Bearer $ApiKey" }
-$HtmlPath = Join-Path $PSScriptRoot "monitor\dashboard.html"
+$HtmlPath = Join-Path $PSScriptRoot "monitor\app.html"   # 1 trang: Tổng quan + API keys
 
 # ---- Tổng VRAM: hỏi llama.cpp (registry Windows báo sai với card >8GB) ----
 $VramTotalGB = 0
@@ -56,9 +56,19 @@ function ConvertFrom-Offset([string]$s) {
 }
 
 function Update-Log {
-    $f = Get-ChildItem (Join-Path $LogDir "server-*.log") -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTime | Select-Object -Last 1
-    if (-not $f) { return }
+    $all = @(Get-ChildItem (Join-Path $LogDir "server-*.log") -ErrorAction SilentlyContinue | Sort-Object LastWriteTime)
+    if (-not $all.Count) { return }
+    $f = $all[-1]
+    # Lần đầu: đọc tối đa 10 file log trước đó để chart còn lịch sử qua các lần khởi động lại server
+    if (-not $S.file -and $all.Count -gt 1) {
+        foreach ($old in ($all | Select-Object -SkipLast 1 | Select-Object -Last 10)) {
+            $S.file = $old.FullName; $S.pos = 0; $S.partial = ""; $S.tasks = @{}
+            try { $S.start = [datetime]::ParseExact($old.BaseName.Substring(7), "yyyyMMdd-HHmmss", $null) } catch { $S.start = $old.CreationTime }
+            $lines = [IO.File]::ReadAllLines($old.FullName, [Text.Encoding]::UTF8)
+            foreach ($l in $lines) { Read-LogLine $l }
+        }
+        $S.file = "(history)"
+    }
     if ($f.FullName -ne $S.file) {
         $S.file = $f.FullName; $S.pos = 0; $S.partial = ""; $S.tasks = @{}
         try { $S.start = [datetime]::ParseExact($f.BaseName.Substring(7), "yyyyMMdd-HHmmss", $null) }
@@ -188,6 +198,129 @@ function Update-Sample {
     try { Update-Log } catch { Write-Warning "Đọc log lỗi: $_" }
 }
 
+# ================= API key management =================
+#  keys.json  : [{id, name, key, created, enabled, system}]   (git-ignored)
+#  .apikeys   : file passed to llama-server --api-key-file (generated)
+#  llama-server reads keys only at startup -> changes need a restart.
+$KeysFile    = Join-Path $PSScriptRoot "keys.json"
+$KeyListFile = Join-Path $PSScriptRoot ".apikeys"
+
+function New-KeyString {
+    $b = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+    "sk-local-" + (($b | ForEach-Object { $_.ToString("x2") }) -join "")
+}
+
+function Get-KeyStore {
+    if (Test-Path $KeysFile) {
+        # PS 5.1: ConvertFrom-Json trả mảng như 1 object -> duyệt foreach để lấy từng phần tử
+        $parsed = (Get-Content $KeysFile -Raw -Encoding UTF8) | ConvertFrom-Json
+        $arr = @(); foreach ($i in $parsed) { $arr += $i }
+        return $arr
+    }
+    # lần đầu: key trong .apikey trở thành key "owner" (máy chủ dùng, không xóa được)
+    $owner = [pscustomobject]@{ id = "owner"; name = "Máy chủ (owner)"; key = $ApiKey
+        created = (Get-Date).ToString("o"); enabled = $true; system = $true }
+    Save-KeyStore @($owner)
+    return @($owner)
+}
+
+function Save-KeyStore($keys) {
+    $json = ConvertTo-Json -InputObject @($keys) -Depth 4
+    [IO.File]::WriteAllText($KeysFile, $json, (New-Object Text.UTF8Encoding($false)))
+    # .apikeys chỉ do start-server.ps1 ghi -> nó luôn phản ánh đúng danh sách server đang dùng
+}
+
+function Get-TailnetUrl {
+    try {
+        $ts = "C:\Program Files\Tailscale\tailscale.exe"
+        if (-not (Test-Path $ts)) { return $null }
+        $st = & $ts status --json 2>$null | ConvertFrom-Json
+        if ($st.Self.DNSName) { return "https://" + $st.Self.DNSName.TrimEnd('.') }
+    } catch {}
+    return $null
+}
+$TailnetUrl = Get-TailnetUrl
+
+function Get-KeyState {
+    $keys = @(Get-KeyStore)   # @() để 1 key vẫn là mảng trong JSON
+    $proc = Get-Process llama-server -ErrorAction SilentlyContinue | Select-Object -First 1
+    $pending = $false
+    if ($proc -and (Test-Path $KeysFile)) {
+        # server đang chạy với danh sách key cũ (hoặc vẫn dùng --api-key đơn)?
+        $cmd = (Get-CimInstance Win32_Process -Filter "ProcessId=$($proc.Id)").CommandLine
+        $want = @($keys | Where-Object { $_.enabled } | ForEach-Object { $_.key } | Sort-Object)
+        $have = @()
+        if (Test-Path $KeyListFile) { $have = @(Get-Content $KeyListFile | Where-Object { $_ -and $_ -notmatch '^#' } | Sort-Object) }
+        $pending = ($cmd -notmatch '--api-key-file') -or (($want -join ',') -ne ($have -join ','))
+    }
+    @{ keys = [object[]]$keys; pendingRestart = $pending; serverOnline = [bool]$proc
+       serverStart = $(if ($proc) { ConvertTo-Ms $proc.StartTime } else { $null })
+       url = $TailnetUrl; agent = $AgentName }
+}
+
+function Read-JsonBody($ctx) {
+    $sr = New-Object IO.StreamReader($ctx.Request.InputStream, [Text.Encoding]::UTF8)
+    $txt = $sr.ReadToEnd(); $sr.Close()
+    if ($txt) { return $txt | ConvertFrom-Json } else { return [pscustomobject]@{} }
+}
+
+function Send-Json($ctx, $obj, [int]$code = 200) {
+    $json = ConvertTo-Json -InputObject $obj -Depth 6 -Compress
+    Send-Response $ctx ([Text.Encoding]::UTF8.GetBytes($json)) "application/json; charset=utf-8" $code
+}
+
+function Restart-HServer {
+    Get-Process llama-server -ErrorAction SilentlyContinue | Stop-Process -Force
+    Start-Sleep -Milliseconds 800
+    Start-Process powershell -WorkingDirectory $PSScriptRoot -ArgumentList @(
+        "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", (Join-Path $PSScriptRoot "start-server.ps1"))
+}
+
+function Invoke-KeyRoute($ctx, [string]$path) {
+    $req = $ctx.Request
+    if ($req.HttpMethod -eq "GET") { Send-Json $ctx (Get-KeyState); return }
+    # Chống CSRF: trang web lạ không gửi được header tuỳ chỉnh tới localhost (không có CORS)
+    if ($req.Headers["X-H-Admin"] -ne "1") { Send-Json $ctx @{ error = "forbidden" } 403; return }
+    $b = Read-JsonBody $ctx
+    $keys = [System.Collections.ArrayList]@(Get-KeyStore)
+    switch ($path) {
+        "/api/keys/create" {
+            $name = ("" + $b.name).Trim()
+            if (-not $name) { Send-Json $ctx @{ error = "Cần đặt tên cho key" } 400; return }
+            if ($name.Length -gt 60) { $name = $name.Substring(0, 60) }
+            $k = [pscustomobject]@{ id = ([guid]::NewGuid().ToString("N").Substring(0, 8)); name = $name
+                key = (New-KeyString); created = (Get-Date).ToString("o"); enabled = $true; system = $false }
+            [void]$keys.Add($k); Save-KeyStore $keys
+            Send-Json $ctx @{ ok = $true; created = $k }
+        }
+        "/api/keys/rename" {
+            $k = $keys | Where-Object { $_.id -eq $b.id } | Select-Object -First 1
+            $name = ("" + $b.name).Trim()
+            if (-not $k -or -not $name) { Send-Json $ctx @{ error = "Không hợp lệ" } 400; return }
+            $k.name = $name.Substring(0, [math]::Min(60, $name.Length)); Save-KeyStore $keys
+            Send-Json $ctx @{ ok = $true }
+        }
+        "/api/keys/toggle" {
+            $k = $keys | Where-Object { $_.id -eq $b.id } | Select-Object -First 1
+            if (-not $k -or $k.system) { Send-Json $ctx @{ error = "Không thể tắt key của máy chủ" } 400; return }
+            $k.enabled = -not $k.enabled; Save-KeyStore $keys
+            Send-Json $ctx @{ ok = $true }
+        }
+        "/api/keys/delete" {
+            $k = $keys | Where-Object { $_.id -eq $b.id } | Select-Object -First 1
+            if (-not $k -or $k.system) { Send-Json $ctx @{ error = "Không thể xoá key của máy chủ" } 400; return }
+            $keys.Remove($k); Save-KeyStore $keys
+            Send-Json $ctx @{ ok = $true }
+        }
+        "/api/keys/apply" {
+            Restart-HServer
+            Send-Json $ctx @{ ok = $true }
+        }
+        default { Send-Json $ctx @{ error = "not found" } 404 }
+    }
+}
+
 function Send-Response($ctx, [byte[]]$bytes, [string]$type, [int]$code = 200) {
     $res = $ctx.Response
     $res.StatusCode = $code; $res.ContentType = $type
@@ -201,6 +334,10 @@ function Invoke-Route($ctx) {
     $path = $ctx.Request.Url.AbsolutePath
     if ($path -eq "/" -or $path -eq "/index.html") {
         Send-Response $ctx ([IO.File]::ReadAllBytes($HtmlPath)) "text/html; charset=utf-8"
+    } elseif ($path -eq "/keys") {
+        $ctx.Response.Redirect("/#/keys"); $ctx.Response.Close()
+    } elseif ($path -like "/api/keys*") {
+        Invoke-KeyRoute $ctx $path
     } elseif ($path -eq "/api/stats") {
         $body = @{
             agent = $AgentName; model = $ModelRepo; port = $Port; parallel = $Parallel; ctxSize = $CtxSize
@@ -217,7 +354,7 @@ function Invoke-Route($ctx) {
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$MonitorPort/")
 $listener.Start()
-Write-Host "Dashboard H: http://localhost:$MonitorPort   (Ctrl+C để dừng)" -ForegroundColor Cyan
+Write-Host "H Control: http://localhost:$MonitorPort   (Tổng quan + API keys · Ctrl+C để dừng)" -ForegroundColor Cyan
 Update-Sample
 if (-not $NoBrowser) { Start-Process "http://localhost:$MonitorPort/" }
 
@@ -232,7 +369,7 @@ try {
         if ($pending.Wait(200)) {
             $ctx = $pending.Result
             $pending = $listener.GetContextAsync()
-            try { Invoke-Route $ctx } catch { try { $ctx.Response.Abort() } catch {} }
+            try { Invoke-Route $ctx } catch { Write-Warning "Route lỗi: $_"; try { Send-Json $ctx @{ error = "$_" } 500 } catch { try { $ctx.Response.Abort() } catch {} } }
         }
     }
 } finally {
