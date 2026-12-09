@@ -93,11 +93,7 @@ An existing `~/.config/opencode/opencode.json` is backed up before it is replace
 
 ## 🛠️ Server setup, A → Z
 
-```mermaid
-flowchart LR
-  A["🧰 A · Prepare PC"] --> B["📥 B · Clone"] --> C["⚙️ C · setup.ps1"] --> D["🚀 D · Start H"]
-  D --> E["✅ E · Local test"] --> F["🔒 F · Tailscale Serve"] --> G["👥 G · Invite"] --> H["🧑‍💻 H · Connect clients"] --> I["📊 I · Dashboard"]
-```
+<p align="center"><img src="assets/roadmap.svg" alt="Setup roadmap A to I: prepare PC, clone, setup.ps1, start H, local test, tailnet, invite, connect, dashboard" width="100%"></p>
 
 ### Requirements
 

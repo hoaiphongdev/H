@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250" role="img" aria-label="Setup roadmap: A prepare PC, B clone, C setup.ps1, D start H, E local test, F Tailscale Serve, G invite, H connect clients, I dashboard">
+  <defs>
+    <style>
+      :root { --surface: #fcfcfb; --card: #ffffff; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781; --track: #e1e0d9; --border: rgba(11,11,11,0.10); --blue: #2a78d6; }
+      @media (prefers-color-scheme: dark) { :root { --surface: #1a1a19; --card: #222220; --ink: #f0efec; --ink2: #c3c2b7; --track: #2c2c2a; --border: rgba(255,255,255,0.10); --blue: #3987e5; } }
+      text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+      .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+      .prog { stroke-dasharray: 1040; stroke-dashoffset: 1040; animation: prog 6s cubic-bezier(.4,0,.2,1) infinite; }
+      @keyframes prog { 0% { stroke-dashoffset: 1040; } 70%, 92% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+      .node { fill: var(--card); stroke: var(--track); stroke-width: 2; }
+      .on { fill: var(--blue); opacity: 0; animation: on 6s infinite; }
+      @keyframes on { 0% { opacity: 0; } 4% { opacity: 1; } 92% { opacity: 1; } 100% { opacity: 0; } }
+      .n1 { animation-delay: 0s } .n2 { animation-delay: .52s } .n3 { animation-delay: 1.05s } .n4 { animation-delay: 1.57s }
+      .n5 { animation-delay: 2.1s } .n6 { animation-delay: 2.62s } .n7 { animation-delay: 3.15s } .n8 { animation-delay: 3.67s } .n9 { animation-delay: 4.2s }
+    </style>
+  </defs>
+  <rect width="1200" height="250" rx="20" fill="var(--surface)" stroke="var(--border)"/>
+  <text x="40" y="46" font-size="18" font-weight="700" fill="var(--ink)">From zero to private AI in nine steps</text>
+  <text x="1160" y="46" text-anchor="end" font-size="13" fill="var(--muted)">≈ 45 min, mostly the 20 GB model download</text>
+
+  <line x1="80" y1="110" x2="1120" y2="110" stroke="var(--track)" stroke-width="4" stroke-linecap="round"/>
+  <line class="prog" x1="80" y1="110" x2="1120" y2="110" stroke="var(--blue)" stroke-width="4" stroke-linecap="round"/>
+
+  <g font-size="14" text-anchor="middle">
+    <!-- x = 80 + i*130 -->
+    <circle class="node" cx="80" cy="110" r="20"/><circle class="on n1" cx="80" cy="110" r="20"/><text x="80" y="115" font-weight="700" fill="var(--ink)">A</text>
+    <text x="80" y="158" font-weight="600" fill="var(--ink)">Prepare PC</text><text x="80" y="178" font-size="12" fill="var(--muted)">driver · no sleep</text>
+
+    <circle class="node" cx="210" cy="110" r="20"/><circle class="on n2" cx="210" cy="110" r="20"/><text x="210" y="115" font-weight="700" fill="var(--ink)">B</text>
+    <text x="210" y="158" font-weight="600" fill="var(--ink)">Clone</text><text x="210" y="178" font-size="12" class="mono" fill="var(--muted)">git clone</text>
+
+    <circle class="node" cx="340" cy="110" r="20"/><circle class="on n3" cx="340" cy="110" r="20"/><text x="340" y="115" font-weight="700" fill="var(--ink)">C</text>
+    <text x="340" y="158" font-weight="600" fill="var(--ink)">Setup</text><text x="340" y="178" font-size="12" class="mono" fill="var(--muted)">setup.ps1</text>
+
+    <circle class="node" cx="470" cy="110" r="20"/><circle class="on n4" cx="470" cy="110" r="20"/><text x="470" y="115" font-weight="700" fill="var(--ink)">D</text>
+    <text x="470" y="158" font-weight="600" fill="var(--ink)">Start H</text><text x="470" y="178" font-size="12" class="mono" fill="var(--muted)">start-server.ps1</text>
+
+    <circle class="node" cx="600" cy="110" r="20"/><circle class="on n5" cx="600" cy="110" r="20"/><text x="600" y="115" font-weight="700" fill="var(--ink)">E</text>
+    <text x="600" y="158" font-weight="600" fill="var(--ink)">Local test</text><text x="600" y="178" font-size="12" fill="var(--muted)">127.0.0.1:8080</text>
+
+    <circle class="node" cx="730" cy="110" r="20"/><circle class="on n6" cx="730" cy="110" r="20"/><text x="730" y="115" font-weight="700" fill="var(--ink)">F</text>
+    <text x="730" y="158" font-weight="600" fill="var(--ink)">Tailnet</text><text x="730" y="178" font-size="12" class="mono" fill="var(--muted)">expose.ps1</text>
+
+    <circle class="node" cx="860" cy="110" r="20"/><circle class="on n7" cx="860" cy="110" r="20"/><text x="860" y="115" font-weight="700" fill="var(--ink)">G</text>
+    <text x="860" y="158" font-weight="600" fill="var(--ink)">Invite</text><text x="860" y="178" font-size="12" fill="var(--muted)">devices · friends</text>
+
+    <circle class="node" cx="990" cy="110" r="20"/><circle class="on n8" cx="990" cy="110" r="20"/><text x="990" y="115" font-weight="700" fill="var(--ink)">H</text>
+    <text x="990" y="158" font-weight="600" fill="var(--ink)">Connect</text><text x="990" y="178" font-size="12" fill="var(--muted)">one-liner</text>
+
+    <circle class="node" cx="1120" cy="110" r="20"/><circle class="on n9" cx="1120" cy="110" r="20"/><text x="1120" y="115" font-weight="700" fill="var(--ink)">I</text>
+    <text x="1120" y="158" font-weight="600" fill="var(--ink)">Dashboard</text><text x="1120" y="178" font-size="12" class="mono" fill="var(--muted)">monitor.ps1</text>
+  </g>
+  <text x="600" y="224" text-anchor="middle" font-size="13" fill="var(--ink2)">A–F happen once on the server · G–H once per person · I whenever you want to watch</text>
+</svg>
