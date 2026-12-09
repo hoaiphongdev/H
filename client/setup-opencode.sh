@@ -37,7 +37,8 @@ if [ -z "$URL" ]; then read -r -p "    Server URL (e.g. https://my-pc.tailxxxx.t
 if [ -z "$KEY" ]; then read -r -p "    API key (sk-local-...): " KEY </dev/tty; fi
 URL="${URL%/}"; URL="${URL%/v1}"; KEY="$(echo "$KEY" | tr -d '[:space:]')"
 
-HTTP=$(curl -s -o /tmp/h-models.json -w '%{http_code}' -H "Authorization: Bearer $KEY" "$URL/v1/models" || true)
+echo "    Checking $URL ..."
+HTTP=$(curl -s --connect-timeout 10 --max-time 15 -o /tmp/h-models.json -w '%{http_code}' -H "Authorization: Bearer $KEY" "$URL/v1/models" || true)
 if [ "$HTTP" = "401" ]; then bad "Server reached, but the API key is wrong."; exit 1; fi
 if [ "$HTTP" != "200" ]; then
   bad "Cannot reach $URL (HTTP $HTTP)"

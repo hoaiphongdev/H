@@ -55,6 +55,7 @@ $Url = $Url.Trim().TrimEnd('/') -replace '/v1$', ''
 $Key = $Key.Trim()
 
 try {
+    Write-Host "    Checking $Url ..."
     $models = Invoke-RestMethod "$Url/v1/models" -Headers @{ Authorization = "Bearer $Key" } -TimeoutSec 15
     $modelId = $models.data[0].id
     Write-Ok "Connected. Model: $modelId"
