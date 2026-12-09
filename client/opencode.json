@@ -1,0 +1,33 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "h/H",
+  "small_model": "h/H",
+  "providers": {
+    "h": {
+      "name": "H (local AI)",
+      "env": ["H_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://hoaiphong.taildd1ba9.ts.net/v1",
+        "apiKey": "{env:H_API_KEY}",
+        "timeout": false,
+        "chunkTimeout": 300000
+      },
+      "models": {
+        "H": {
+          "name": "H - Qwen3.5 35B A3B",
+          "modelID": "H",
+          "capabilities": {
+            "tools": true,
+            "input": ["text"],
+            "output": ["text"]
+          },
+          "limit": {
+            "context": 65536,
+            "output": 16384
+          }
+        }
+      }
+    }
+  }
+}

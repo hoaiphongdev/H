@@ -114,6 +114,21 @@ Ví dụ bằng `curl`:
 curl https://<url>/v1/chat/completions -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"xin chào\"}]}"
 ```
 
+**Cách 4: OpenCode (coding agent trong terminal).** H hỗ trợ tool calling (server chạy với `--jinja`) và mỗi slot có 64K context, đủ cho OpenCode đọc và sửa code.
+
+1. Cài OpenCode: https://opencode.ai
+2. Copy [`client/opencode.json`](client/opencode.json) vào **thư mục gốc project code** của bạn, hoặc vào config chung `~/.config/opencode/opencode.json`. Sửa `baseURL` nếu URL Tailscale của bạn khác.
+3. Đặt API key vào biến môi trường (không ghi key vào file):
+
+   ```powershell
+   [Environment]::SetEnvironmentVariable("H_API_KEY", "<nội dung .apikey>", "User")
+   ```
+
+   Trên macOS/Linux: `export H_API_KEY=<key>` trong `~/.zshrc` hoặc `~/.bashrc`.
+4. Mở terminal mới, `cd` vào project và chạy `opencode`. Model mặc định là `h/H`, đổi bằng lệnh `/models`.
+
+> Dùng OpenCode ngay trên máy chủ: đổi `baseURL` thành `http://127.0.0.1:8080/v1`.
+
 ---
 
 ## C. Tinh chỉnh hiệu năng (`config.ps1`)
@@ -122,8 +137,20 @@ curl https://<url>/v1/chat/completions -H "Authorization: Bearer <key>" -H "Cont
 - **Chỉnh tay**: đặt `$NCpuMoe` khoảng 20–30.
   - Báo thiếu VRAM: tăng lên.
   - VRAM còn dư nhiều (xem Task Manager → GPU → Dedicated memory): giảm xuống để nhanh hơn.
-- **Context**: `$CtxSize = 32768` chia cho `$Parallel = 2` slot. Mỗi người được khoảng 16K token. Nếu chỉ mình bạn dùng, đặt `$Parallel = 1`.
-- **Tốc độ kỳ vọng** (ước lượng, chưa đo trên máy này): khoảng 20–40 token/s khi chia GPU+RAM. Nhanh hơn nhiều nếu dùng model nhỏ nằm gọn VRAM như `ggml-org/gpt-oss-20b-GGUF`.
+- **Context**: `$CtxSize = 131072` chia cho `$Parallel = 2` slot, mỗi slot 64K token. Mức này cần thiết cho OpenCode. Nếu chỉ mình bạn dùng, đặt `$Parallel = 1` để có 128K. Nhớ đặt `limit.context` trong `opencode.json` bằng context mỗi slot.
+- **Tốc độ đo thực tế** (RX 9070 XT 16GB, DDR5-5200, i5-12400F, llama.cpp b13097 Vulkan, ngày 2026-12-09):
+
+  | Chỉ số | Kết quả |
+  |---|---|
+  | Sinh chữ | **~40–42 token/s** |
+  | Đọc prompt 18.7K token | **~1.080 token/s** (17 giây) |
+  | RAM server dùng | ~11.8 GB |
+  | OpenCode sửa bug một file qua Tailscale | 28 giây |
+
+- **Đã thử và loại bỏ**:
+  - `-ub 2048` làm đọc prompt chậm còn 256 tok/s.
+  - Dùng mmap thay vì `--load-mode none` chỉ đạt 345 tok/s.
+  - `-ngl all` làm `--fit` ngừng tự chia model giữa GPU và RAM.
 - **Đổi model**: sửa `$ModelRepo` rồi chạy lại `start-server.ps1`.
 
 ## D. Bảo mật: nên và không nên

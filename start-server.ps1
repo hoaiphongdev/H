@@ -21,7 +21,10 @@ $srvArgs = @(
     "-c", $CtxSize,
     "-np", $Parallel,
     "-t", $Threads,
-    "-ngl", "all",
+    "-ub", $BatchSize,
+    "--load-mode", "none",   # llama.cpp khuyên dùng khi experts nằm ở RAM (thay vì mmap)
+    # Không đặt -ngl: để --fit (mặc định) tự chia GPU/RAM, đẩy MoE experts ra RAM khi thiếu VRAM.
+    "--jinja",          # chat template chuẩn -> tool calling cho OpenCode/agent
     "--metrics"
 )
 if ($NCpuMoe -ge 0)    { $srvArgs += @("--n-cpu-moe", $NCpuMoe) }

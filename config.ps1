@@ -16,15 +16,21 @@ $ModelRepo   = "unsloth/Qwen3.5-35B-A3B-GGUF:Q4_K_M"
 $Port        = 8080
 
 # Tổng context (token). Chia đều cho các slot song song.
-$CtxSize     = 32768
+# OpenCode / coding agent cần >= 32K mỗi slot (system prompt + tools đã ~10-15K).
+# Qwen3.5-35B-A3B dùng attention lai (đa số layer là linear) nên KV cache nhỏ, 128K vẫn ổn.
+$CtxSize     = 131072
 
-# Số người/requests xử lý cùng lúc.
+# Số người/requests xử lý cùng lúc. 2 slot x 64K context mỗi slot.
 $Parallel    = 2
 
 # Số layer giữ MoE experts ở RAM (CPU).
 #   -1  = để llama.cpp tự tính (--fit, mặc định) — nên dùng trước.
 #   0..40 = chỉnh tay: tăng nếu báo thiếu VRAM, giảm để nhanh hơn.
 $NCpuMoe     = -1
+
+# Micro-batch xử lý prompt. Đo trên RX 9070 XT: 512 = ~345 tok/s, 2048 = ~256 tok/s
+# (batch lớn tốn VRAM -> nhiều experts bị đẩy ra RAM hơn). Giữ 512.
+$BatchSize   = 512
 
 # Số luồng CPU (i5-12400F có 6 nhân thật).
 $Threads     = 6
