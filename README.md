@@ -271,7 +271,7 @@ After editing, run `opencode service restart` and reopen the OpenCode app. The b
 
 ## 📊 H Control: dashboard and API keys
 
-`just up` (or `monitor.ps1`) serves **H Control** on **localhost:8090**: one page with two views, **Overview** and **API keys**, and a sidebar to switch between them. It's built with Tailwind and Lucide icons, has light and dark themes, and refreshes every 2 seconds. It only listens on localhost. The UI labels are in Vietnamese.
+`just up` (or `monitor.ps1`) serves **H Control** on **localhost:8090**: one page with two views, **Overview** and **API keys**, and a sidebar to switch between them. It's built with Tailwind and Lucide icons, has light and dark themes, and refreshes every 2 seconds. It only listens on localhost. The UI is in **English by default**, with a one-click **Tiếng Việt** toggle in the sidebar (remembered per browser).
 
 <p align="center"><img src="assets/dashboard.png" alt="H Control overview: alerts, stat tiles, speed charts, per-slot throughput, cache usage, GPU, slots, events and request table" width="100%"></p>
 
@@ -281,7 +281,7 @@ Give every person or device its own key, and switch it off or delete it whenever
 
 <p align="center"><img src="assets/keys.png" alt="H Control API keys view" width="100%"></p>
 
-- **Add key**: type a name ("Nam's laptop") and you get a fresh 256-bit key. **Copy message** gives you a ready-to-send text with the URL, the key and the OpenCode one-liner.
+- **Add key**: type a name ("Nam's laptop") and you get a fresh 256-bit key. **Copy invite message** gives you a ready-to-send text (in the UI language) with the URL, the key and the OpenCode one-liner.
 - **Rename** (click the name), **show/copy**, **enable/disable** (toggle), **delete** (with a confirmation).
 - llama-server reads keys only at startup (`--api-key-file`). When the active key set changes, a banner offers **Apply & restart**, which takes about 15 seconds.
 - The owner key (`.apikey`) is locked on so the dashboard and local tools keep working. Keys are stored in `keys.json`, which is git-ignored.

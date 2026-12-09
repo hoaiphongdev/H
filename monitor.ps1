@@ -99,9 +99,9 @@ function Read-LogLine([string]$line) {
         Add-Capped $S.events @{ t = $ms; level = $lvl; msg = ($msg -replace '^operator\(\):\s*', '') } 300
         return
     }
-    if ($msg -match 'listening on') { Add-Capped $S.events @{ t = $ms; level = 'S'; msg = 'Server sẵn sàng' } 300; return }
-    if ($msg -match "load_model: loading model '([^']+)'") { Add-Capped $S.events @{ t = $ms; level = 'S'; msg = "Đang nạp model $($matches[1])" } 300; return }
-    if ($msg -match 'cleaning up before exit') { Add-Capped $S.events @{ t = $ms; level = 'S'; msg = 'Server dừng' } 300; return }
+    if ($msg -match 'listening on') { Add-Capped $S.events @{ t = $ms; level = 'S'; msg = 'Server ready'; code = 'ready' } 300; return }
+    if ($msg -match "load_model: loading model '([^']+)'") { Add-Capped $S.events @{ t = $ms; level = 'S'; msg = "Loading model $($matches[1])"; code = 'loading'; arg = $matches[1] } 300; return }
+    if ($msg -match 'cleaning up before exit') { Add-Capped $S.events @{ t = $ms; level = 'S'; msg = 'Server stopped'; code = 'stopped' } 300; return }
 
     if ($msg -match 'launch_slot_: id\s+(\d+) \| task (\d+)') {
         $S.tasks[$matches[2]] = @{ slot = [int]$matches[1]; task = [int]$matches[2]; t = $ms }
@@ -223,7 +223,7 @@ function Get-KeyStore {
         return $arr
     }
     # lần đầu: key trong .apikey trở thành key "owner" (máy chủ dùng, không xóa được)
-    $owner = [pscustomobject]@{ id = "owner"; name = "Máy chủ (owner)"; key = $ApiKey
+    $owner = [pscustomobject]@{ id = "owner"; name = "Server (owner)"; key = $ApiKey
         created = (Get-Date).ToString("o"); enabled = $true; system = $true }
     Save-KeyStore @($owner)
     return @($owner)
@@ -300,13 +300,13 @@ function Invoke-KeyRoute($ctx, [string]$path) {
     $req = $ctx.Request
     if ($req.HttpMethod -eq "GET") { Send-Json $ctx (Get-KeyState); return }
     # Chống CSRF: trang web lạ không gửi được header tuỳ chỉnh tới localhost (không có CORS)
-    if ($req.Headers["X-H-Admin"] -ne "1") { Send-Json $ctx @{ error = "forbidden" } 403; return }
+    if ($req.Headers["X-H-Admin"] -ne "1") { Send-Json $ctx @{ error = "forbidden"; code = "forbidden" } 403; return }
     $b = Read-JsonBody $ctx
     $keys = [System.Collections.ArrayList]@(Get-KeyStore)
     switch ($path) {
         "/api/keys/create" {
             $name = ("" + $b.name).Trim()
-            if (-not $name) { Send-Json $ctx @{ error = "Cần đặt tên cho key" } 400; return }
+            if (-not $name) { Send-Json $ctx @{ error = "Key name is required"; code = "name_required" } 400; return }
             if ($name.Length -gt 60) { $name = $name.Substring(0, 60) }
             $k = [pscustomobject]@{ id = ([guid]::NewGuid().ToString("N").Substring(0, 8)); name = $name
                 key = (New-KeyString); created = (Get-Date).ToString("o"); enabled = $true; system = $false }
@@ -316,19 +316,19 @@ function Invoke-KeyRoute($ctx, [string]$path) {
         "/api/keys/rename" {
             $k = $keys | Where-Object { $_.id -eq $b.id } | Select-Object -First 1
             $name = ("" + $b.name).Trim()
-            if (-not $k -or -not $name) { Send-Json $ctx @{ error = "Không hợp lệ" } 400; return }
+            if (-not $k -or -not $name) { Send-Json $ctx @{ error = "Invalid request"; code = "invalid" } 400; return }
             $k.name = $name.Substring(0, [math]::Min(60, $name.Length)); Save-KeyStore $keys
             Send-Json $ctx @{ ok = $true }
         }
         "/api/keys/toggle" {
             $k = $keys | Where-Object { $_.id -eq $b.id } | Select-Object -First 1
-            if (-not $k -or $k.system) { Send-Json $ctx @{ error = "Không thể tắt key của máy chủ" } 400; return }
+            if (-not $k -or $k.system) { Send-Json $ctx @{ error = "The owner key cannot be disabled"; code = "owner_locked" } 400; return }
             $k.enabled = -not $k.enabled; Save-KeyStore $keys
             Send-Json $ctx @{ ok = $true }
         }
         "/api/keys/delete" {
             $k = $keys | Where-Object { $_.id -eq $b.id } | Select-Object -First 1
-            if (-not $k -or $k.system) { Send-Json $ctx @{ error = "Không thể xoá key của máy chủ" } 400; return }
+            if (-not $k -or $k.system) { Send-Json $ctx @{ error = "The owner key cannot be deleted"; code = "owner_locked" } 400; return }
             $keys.Remove($k); Save-KeyStore $keys
             Send-Json $ctx @{ ok = $true }
         }
@@ -373,7 +373,7 @@ function Invoke-Route($ctx) {
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$MonitorPort/")
 $listener.Start()
-Write-Host "H Control: http://localhost:$MonitorPort   (Tổng quan + API keys · Ctrl+C để dừng)" -ForegroundColor Cyan
+Write-Host "H Control: http://localhost:$MonitorPort   (Overview + API keys · Ctrl+C to stop)" -ForegroundColor Cyan
 Update-Sample
 if (-not $NoBrowser) { Start-Process "http://localhost:$MonitorPort/" }
 

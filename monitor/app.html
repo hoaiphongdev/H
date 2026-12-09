@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>H · Control</title>
 <script>
-  // theme trước khi vẽ để không nháy
+  // theme before first paint (no flash)
   const T = localStorage.getItem('h-theme') || 'system';
   if (T === 'dark' || (T === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
 </script>
@@ -28,9 +28,8 @@
 </head>
 <body class="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 antialiased selection:bg-blue-500/20">
 
-<!-- decorative glow -->
 <div class="pointer-events-none fixed inset-0 overflow-hidden">
-  <div class="absolute -top-40 -left-32 w-[480px] h-[480px] rounded-full bg-blue-500/10 dark:bg-blue-500/10 blur-3xl"></div>
+  <div class="absolute -top-40 -left-32 w-[480px] h-[480px] rounded-full bg-blue-500/10 blur-3xl"></div>
   <div class="absolute top-1/3 -right-40 w-[420px] h-[420px] rounded-full bg-violet-500/10 dark:bg-violet-600/10 blur-3xl"></div>
 </div>
 
@@ -39,32 +38,36 @@
   <aside class="hidden md:flex w-60 shrink-0 flex-col border-r border-zinc-200/70 dark:border-zinc-800/70 bg-white/70 dark:bg-zinc-900/40 backdrop-blur-xl px-4 py-5 sticky top-0 h-screen">
     <div class="flex items-center gap-3 px-2 mb-8">
       <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-violet-600 text-white grid place-items-center font-bold text-lg shadow-lg shadow-blue-500/25">H</div>
-      <div><div class="font-semibold leading-tight">H Control</div><div class="text-xs text-zinc-500" id="sbModel">local AI</div></div>
+      <div class="min-w-0"><div class="font-semibold leading-tight">H Control</div><div class="text-xs text-zinc-500 truncate" id="sbModel">local AI</div></div>
     </div>
-    <nav class="flex flex-col gap-1" id="nav">
+    <nav class="flex flex-col gap-1">
       <a href="#/overview" data-route="overview" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition">
-        <i data-lucide="layout-dashboard" class="text-[18px]"></i>Tổng quan</a>
+        <i data-lucide="layout-dashboard" class="text-[18px]"></i><span data-i18n="nav.overview"></span></a>
       <a href="#/keys" data-route="keys" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition">
-        <i data-lucide="key-round" class="text-[18px]"></i>API keys<span id="navKeyCount" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500"></span></a>
+        <i data-lucide="key-round" class="text-[18px]"></i><span data-i18n="nav.keys"></span><span id="navKeyCount" class="ml-auto text-xs px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500"></span></a>
     </nav>
-    <div class="mt-auto space-y-3">
-      <div id="sbStatus" class="rounded-xl border border-zinc-200/70 dark:border-zinc-800 p-3 text-xs"></div>
+    <div class="mt-auto space-y-2">
+      <div id="sbStatus" class="rounded-xl border border-zinc-200/70 dark:border-zinc-800 p-3 text-xs mb-1"></div>
+      <div class="flex p-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 text-xs font-medium" id="langSwitch">
+        <button data-lang="en" class="flex-1 py-1.5 rounded-lg transition">English</button>
+        <button data-lang="vi" class="flex-1 py-1.5 rounded-lg transition">Tiếng Việt</button>
+      </div>
       <button id="themeBtn" class="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 transition"></button>
     </div>
   </aside>
 
   <main class="flex-1 min-w-0">
-    <!-- top bar (mobile nav + title) -->
     <header class="sticky top-0 z-30 border-b border-zinc-200/70 dark:border-zinc-800/70 bg-zinc-50/80 dark:bg-zinc-950/70 backdrop-blur-xl">
       <div class="max-w-6xl mx-auto px-5 h-16 flex items-center gap-3">
         <div class="md:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white grid place-items-center font-bold">H</div>
-        <h1 id="pageTitle" class="text-lg font-semibold">Tổng quan</h1>
+        <h1 id="pageTitle" class="text-lg font-semibold"></h1>
         <span id="pill" class="ml-2 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900"></span>
         <span id="exposeBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border"></span>
         <div class="flex-1"></div>
         <div class="md:hidden flex gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900">
           <a href="#/overview" data-route="overview" class="nav-link px-3 py-1.5 rounded-lg text-sm"><i data-lucide="layout-dashboard"></i></a>
           <a href="#/keys" data-route="keys" class="nav-link px-3 py-1.5 rounded-lg text-sm"><i data-lucide="key-round"></i></a>
+          <button id="langMobile" class="px-2 py-1.5 rounded-lg text-xs font-semibold"></button>
         </div>
         <span id="updated" class="hidden sm:inline text-xs text-zinc-500"></span>
       </div>
@@ -77,21 +80,21 @@
         <div class="grid grid-cols-2 lg:grid-cols-5 gap-4" id="tiles"></div>
 
         <div class="grid lg:grid-cols-2 gap-4">
-          <div class="card"><div class="card-h"><i data-lucide="zap"></i>Tốc độ sinh mỗi request</div><div class="card-s">token/giây · đo khi request kết thúc</div><div class="chart relative" id="cGen"></div></div>
-          <div class="card"><div class="card-h"><i data-lucide="book-open-text"></i>Tốc độ đọc prompt</div><div class="card-s">token/giây · request có prompt mới ≥ 256 token</div><div class="chart relative" id="cPre"></div></div>
-          <div class="card"><div class="card-h"><i data-lucide="activity"></i>Tốc độ sinh trực tiếp theo slot</div><div class="card-s">trung bình 3 giây · 2 slot chạy cùng lúc sẽ chia nhau tốc độ</div><div class="chart relative" id="cLive"></div></div>
-          <div class="card"><div class="card-h"><i data-lucide="database-zap"></i>Token mỗi request</div><div class="card-s">40 request gần nhất · phần cache không phải đọc lại</div><div class="chart relative" id="cTok"></div></div>
-          <div class="card"><div class="card-h"><i data-lucide="cpu"></i>GPU sử dụng</div><div class="card-s">% · 30 phút gần nhất</div><div class="chart relative" id="cGpu"></div></div>
-          <div class="card"><div class="card-h"><i data-lucide="layers"></i>Slot</div><div class="card-s">context đang dùng / tối đa</div><div id="slots" class="space-y-4 mt-3"></div></div>
+          <div class="card"><div class="card-h"><i data-lucide="zap"></i><span data-i18n="c.gen"></span></div><div class="card-s" data-i18n="c.gen.s"></div><div class="chart relative" id="cGen"></div></div>
+          <div class="card"><div class="card-h"><i data-lucide="book-open-text"></i><span data-i18n="c.pre"></span></div><div class="card-s" data-i18n="c.pre.s"></div><div class="chart relative" id="cPre"></div></div>
+          <div class="card"><div class="card-h"><i data-lucide="activity"></i><span data-i18n="c.live"></span></div><div class="card-s" data-i18n="c.live.s"></div><div class="chart relative" id="cLive"></div></div>
+          <div class="card"><div class="card-h"><i data-lucide="database-zap"></i><span data-i18n="c.tok"></span></div><div class="card-s" data-i18n="c.tok.s"></div><div class="chart relative" id="cTok"></div></div>
+          <div class="card"><div class="card-h"><i data-lucide="cpu"></i><span data-i18n="c.gpu"></span></div><div class="card-s" data-i18n="c.gpu.s"></div><div class="chart relative" id="cGpu"></div></div>
+          <div class="card"><div class="card-h"><i data-lucide="layers"></i><span data-i18n="c.slots"></span></div><div class="card-s" data-i18n="c.slots.s"></div><div id="slots" class="space-y-4 mt-3"></div></div>
         </div>
 
         <div class="grid lg:grid-cols-2 gap-4">
-          <div class="card"><div class="card-h"><i data-lucide="scroll-text"></i>Sự kiện &amp; cảnh báo</div><div class="card-s">từ log server · lặp liền nhau được gộp</div>
+          <div class="card"><div class="card-h"><i data-lucide="scroll-text"></i><span data-i18n="c.events"></span></div><div class="card-s" data-i18n="c.events.s"></div>
             <div class="max-h-80 overflow-auto scroll-thin -mx-1"><table class="w-full text-sm"><tbody id="events"></tbody></table></div></div>
-          <div class="card"><div class="card-h"><i data-lucide="list"></i>Request gần đây</div><div class="card-s">số liệu đầy đủ của các chart</div>
+          <div class="card"><div class="card-h"><i data-lucide="list"></i><span data-i18n="c.reqs"></span></div><div class="card-s" data-i18n="c.reqs.s"></div>
             <div class="max-h-80 overflow-auto scroll-thin"><table class="w-full text-sm">
               <thead class="text-xs text-zinc-500 sticky top-0 bg-white dark:bg-zinc-900"><tr>
-                <th class="text-left font-medium py-2">Giờ</th><th class="text-right font-medium">Slot</th><th class="text-right font-medium">Prompt</th><th class="text-right font-medium">Cache</th><th class="text-right font-medium">Đọc t/s</th><th class="text-right font-medium">Sinh</th><th class="text-right font-medium">Sinh t/s</th><th class="text-right font-medium">Tổng</th></tr></thead>
+                <th class="text-left font-medium py-2" data-i18n="th.time"></th><th class="text-right font-medium" data-i18n="th.slot"></th><th class="text-right font-medium" data-i18n="th.prompt"></th><th class="text-right font-medium" data-i18n="th.cache"></th><th class="text-right font-medium" data-i18n="th.readps"></th><th class="text-right font-medium" data-i18n="th.gen"></th><th class="text-right font-medium" data-i18n="th.genps"></th><th class="text-right font-medium" data-i18n="th.total"></th></tr></thead>
               <tbody id="reqs" class="tabular-nums"></tbody></table></div></div>
         </div>
       </section>
@@ -100,41 +103,41 @@
       <section id="view-keys" class="view hidden space-y-5">
         <div id="pending" class="hidden rounded-2xl border border-amber-300/70 dark:border-amber-700/50 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-orange-950/20 p-4 flex flex-wrap items-center gap-4 pop">
           <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 grid place-items-center text-xl"><i data-lucide="alert-triangle"></i></div>
-          <div class="flex-1 min-w-[240px] text-sm"><div class="font-semibold">Có thay đổi chưa áp dụng</div>
-            <div class="text-zinc-600 dark:text-zinc-400">Server chỉ đọc danh sách key lúc khởi động. Áp dụng sẽ khởi động lại (~15 giây), request đang chạy bị ngắt.</div></div>
-          <button id="applyBtn" class="btn bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/25"><i data-lucide="refresh-cw"></i>Áp dụng &amp; khởi động lại</button>
+          <div class="flex-1 min-w-[240px] text-sm"><div class="font-semibold" data-i18n="k.pending"></div>
+            <div class="text-zinc-600 dark:text-zinc-400" data-i18n="k.pending.s"></div></div>
+          <button id="applyBtn" class="btn bg-amber-500 hover:bg-amber-600 text-white shadow-lg shadow-amber-500/25"></button>
         </div>
 
         <form id="addForm" class="card flex flex-wrap items-center gap-3 !py-4">
           <div class="relative flex-1 min-w-[260px]">
             <i data-lucide="tag" class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400"></i>
-            <input id="name" maxlength="60" autocomplete="off" placeholder="Đặt tên key, vd: Laptop của Nam, Điện thoại…"
+            <input id="name" maxlength="60" autocomplete="off"
               class="w-full pl-10 pr-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950/60 focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500 transition">
           </div>
-          <button class="btn bg-gradient-to-r from-blue-600 to-violet-600 hover:brightness-110 text-white shadow-lg shadow-blue-600/25"><i data-lucide="plus"></i>Thêm key</button>
+          <button class="btn bg-gradient-to-r from-blue-600 to-violet-600 hover:brightness-110 text-white shadow-lg shadow-blue-600/25"><i data-lucide="plus"></i><span data-i18n="k.add"></span></button>
         </form>
 
         <div id="reveal" class="hidden rounded-2xl border border-emerald-300/70 dark:border-emerald-700/50 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/40 dark:to-teal-950/20 p-5 pop">
           <div class="flex items-center gap-3 mb-3">
             <div class="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 grid place-items-center text-lg"><i data-lucide="check-circle-2"></i></div>
-            <div class="font-semibold">Đã tạo key cho <span id="revealName"></span></div>
+            <div class="font-semibold"><span data-i18n="k.created"></span> <span id="revealName"></span></div>
             <div class="flex-1"></div>
-            <button id="revealClose" class="icon-btn" title="Đóng"><i data-lucide="x"></i></button>
+            <button id="revealClose" class="icon-btn"><i data-lucide="x"></i></button>
           </div>
           <div class="flex flex-wrap gap-2 items-center">
             <code id="revealKey" class="flex-1 min-w-[260px] px-3 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono break-all"></code>
-            <button data-copy="key" class="btn border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800"><i data-lucide="copy"></i>Copy key</button>
-            <button data-copy="msg" class="btn bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20"><i data-lucide="send"></i>Copy tin nhắn gửi</button>
+            <button data-copy="key" class="btn border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800"><i data-lucide="copy"></i><span data-i18n="k.copyKey"></span></button>
+            <button data-copy="msg" class="btn bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20"><i data-lucide="send"></i><span data-i18n="k.copyMsg"></span></button>
           </div>
-          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-3 flex items-center gap-1.5"><i data-lucide="info"></i>Tin nhắn gồm URL, key và lệnh cài OpenCode một dòng. Bấm <b>Áp dụng</b> để key có hiệu lực.</p>
+          <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-3 flex items-center gap-1.5"><i data-lucide="info"></i><span data-i18n="k.reveal.note"></span></p>
         </div>
 
         <div class="card !p-0 overflow-hidden">
           <div class="grid grid-cols-[1.4fr_1.6fr_1fr_1fr_auto] gap-3 px-5 py-3 text-xs font-medium text-zinc-500 border-b border-zinc-100 dark:border-zinc-800">
-            <div>Tên</div><div>Key</div><div>Tạo lúc</div><div>Trạng thái</div><div class="w-16"></div></div>
+            <div data-i18n="k.th.name"></div><div data-i18n="k.th.key"></div><div data-i18n="k.th.created"></div><div data-i18n="k.th.status"></div><div class="w-16"></div></div>
           <div id="rows"></div>
         </div>
-        <p id="keysFoot" class="text-xs text-zinc-500 flex items-center gap-1.5"></p>
+        <p id="keysFoot" class="text-xs text-zinc-500 flex items-center gap-1.5 flex-wrap"></p>
       </section>
     </div>
   </main>
@@ -148,13 +151,12 @@
     <div class="font-semibold mb-1" id="mTitle"></div>
     <div class="text-sm text-zinc-500 dark:text-zinc-400 mb-5" id="mBody"></div>
     <div class="flex gap-2 justify-end">
-      <button class="btn border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800" data-close>Huỷ</button>
-      <button id="mOk" class="btn bg-red-600 hover:bg-red-700 text-white"><i data-lucide="trash-2"></i>Xoá</button>
+      <button class="btn border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800" data-close data-i18n="m.cancel"></button>
+      <button id="mOk" class="btn bg-red-600 hover:bg-red-700 text-white"><i data-lucide="trash-2"></i><span data-i18n="m.delete"></span></button>
     </div>
   </div>
 </div>
 
-<!-- toasts -->
 <div id="toasts" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 items-end"></div>
 
 <style type="text/tailwindcss">
@@ -167,16 +169,174 @@
 </style>
 
 <script>
+/* =============================== i18n =============================== */
+const I18N = {
+  en: {
+    'nav.overview': 'Overview', 'nav.keys': 'API keys',
+    'page.overview': 'Overview', 'page.keys': 'API keys',
+    'st.running': 'Running', 'st.down': 'Disconnected', 'st.online': 'online', 'st.offline': 'offline',
+    'st.uptime': 'up {h}{m} min', 'st.hours': '{n} h ', 'st.updated': 'Updated {t}', 'st.monitorDown': 'Lost connection to monitor.ps1',
+    'theme': 'Theme: {v}', 'theme.system': 'System', 'theme.light': 'Light', 'theme.dark': 'Dark',
+    'ex.public': 'Public · Funnel', 'ex.public.s': 'Anyone with the URL can connect; only the API key protects it',
+    'ex.tailnet': 'Tailnet only', 'ex.tailnet.s': 'Only devices in your tailnet can connect',
+    'ex.none': 'Not published', 'ex.none.s': 'Only this machine can use H; run just public',
+    'al.label.good': 'OK', 'al.label.warning': 'Warning', 'al.label.serious': 'Serious', 'al.label.critical': 'Error',
+    'al.down': 'H server is not responding', 'al.down.h': 'Check the start-server.ps1 window or run just up.',
+    'al.warp': 'Cloudflare WARP is on, so outside users cannot connect', 'al.warp.h': 'WARP blocks Tailscale Funnel (TLS hangs). Turn it off on the server: warp-cli disconnect.',
+    'al.queue': '{n} request(s) waiting in queue', 'al.queue.h': 'Both slots are busy.',
+    'al.err': '{n} error(s) in the last 10 minutes',
+    'al.unauth': '{n} bad API-key attempt(s) in the last 10 minutes', 'al.unauth.h': 'A device is using an old or wrong key. If it isn\'t you, disable or delete keys on the API keys page.',
+    'al.trunc': '{n} request(s) hit the context limit', 'al.trunc.h': 'Increase $CtxSize or lower $Parallel.',
+    'al.slow': 'Last request generated slowly: {v} tok/s', 'al.slow.h': 'Usually two requests running at once, or another app (a game…) is using the GPU.',
+    'al.ok': 'All good', 'al.ok.h': 'Server responding, no errors, nothing queued.',
+    't.gen': 'Generation', 't.pre': 'Prompt reading', 't.slots': 'Busy slots', 't.vram': 'VRAM', 't.ram': 'RAM',
+    't.noReq': 'no requests yet', 't.noLong': 'no long prompt yet', 't.tokAt': '{n} tokens · {t}', 't.tokIn': '{n} tokens / {s} s',
+    't.queue': 'queued {q} · {n} requests', 't.gpu': 'GPU busy {v}%', 't.server': 'H server uses {v} GB',
+    'c.gen': 'Generation speed per request', 'c.gen.s': 'tokens/second · measured when each request finishes',
+    'c.pre': 'Prompt reading speed', 'c.pre.s': 'tokens/second · requests with ≥ 256 new prompt tokens',
+    'c.live': 'Live generation speed per slot', 'c.live.s': '3-second average · two concurrent requests share the throughput',
+    'c.tok': 'Tokens per request', 'c.tok.s': 'last 40 requests · cached tokens don\'t need re-reading',
+    'c.gpu': 'GPU utilization', 'c.gpu.s': '% · last 30 minutes',
+    'c.slots': 'Slots', 'c.slots.s': 'context used / maximum',
+    'c.events': 'Events & warnings', 'c.events.s': 'from the server log · repeated lines are grouped',
+    'c.reqs': 'Recent requests', 'c.reqs.s': 'the full numbers behind the charts',
+    'ch.gen': 'Generation', 'ch.pre': 'Prompt reading', 'ch.slot': 'Slot {n}', 'ch.gpu': 'GPU',
+    'ch.empty.gen': 'Needs at least 2 requests', 'ch.empty.pre': 'Needs at least 2 requests with long prompts',
+    'ch.empty.live': 'Shows data while a long answer is being generated', 'ch.empty.gpu': 'Sampling…', 'ch.empty.tok': 'No requests yet',
+    'ch.newPrompt': 'New prompt tokens', 'ch.cache': 'From cache', 'ch.generated': 'Generated', 'ch.decoded': 'Generated so far',
+    'x.slot': 'Slot', 'x.newPrompt': 'New prompt', 'x.cache': 'Cache', 'x.gen': 'Generated', 'x.total': 'Total', 'x.tokens': '{n} tokens', 'x.vram': 'VRAM', 'x.busy': 'Busy slots',
+    'sl.busy': 'Running', 'sl.idle': 'Idle', 'sl.gen': '{n} generated', 'sl.na': 'Could not read /slots',
+    'ev.E': 'Error', 'ev.W': 'Warning', 'ev.S': 'System', 'ev.none': 'No events',
+    'ev.ready': 'Server ready', 'ev.loading': 'Loading model {arg}', 'ev.stopped': 'Server stopped',
+    'th.time': 'Time', 'th.slot': 'Slot', 'th.prompt': 'Prompt', 'th.cache': 'Cache', 'th.readps': 'Read t/s', 'th.gen': 'Gen', 'th.genps': 'Gen t/s', 'th.total': 'Total',
+    'rq.none': 'No requests yet',
+    'k.pending': 'Changes not applied yet', 'k.pending.s': 'The server only reads its key list at startup. Applying restarts it (~15 s) and interrupts running requests.',
+    'k.apply': 'Apply & restart', 'k.applying': 'Restarting…', 'k.applied': 'Server is running with the new key list',
+    'k.name.ph': 'Name this key, e.g. Nam\'s laptop, Phone…', 'k.add': 'Add key', 'k.needName': 'Give the key a name first',
+    'k.created': 'Key created for', 'k.copyKey': 'Copy key', 'k.copyMsg': 'Copy invite message',
+    'k.reveal.note': 'The message includes the URL, the key and the one-line OpenCode setup. Press Apply to activate the key.',
+    'k.th.name': 'Name', 'k.th.key': 'Key', 'k.th.created': 'Created', 'k.th.status': 'Status',
+    'k.owner': 'Server (owner)', 'k.alwaysOn': 'Always on', 'k.on': 'On', 'k.off': 'Off', 'k.clickOff': 'Click to disable', 'k.clickOn': 'Click to enable',
+    'k.rename': 'Rename', 'k.show': 'Show', 'k.hide': 'Hide', 'k.copy': 'Copy key', 'k.share': 'Copy invite message', 'k.del': 'Delete', 'k.close': 'Close',
+    'k.foot': '{n} keys · {on} enabled · URL {url} · {mode} · this page only opens on the server',
+    'k.noTs': '(no Tailscale)',
+    'toast.copied': 'Copied {what}', 'toast.key': 'key', 'toast.msg': 'message', 'toast.clip': 'The browser blocked the clipboard', 'toast.load': 'Could not load the key list',
+    'toast.created': 'Created key "{n}"', 'toast.disabled': 'Disabled "{n}"', 'toast.enabled': 'Enabled "{n}"', 'toast.deleted': 'Deleted "{n}"', 'toast.renamed': 'Renamed',
+    'm.delTitle': 'Delete key "{n}"?', 'm.delBody': 'The device using this key loses access after you press Apply. This cannot be undone.', 'm.cancel': 'Cancel', 'm.delete': 'Delete',
+    'err.name_required': 'The key needs a name', 'err.invalid': 'Invalid request', 'err.owner_locked': 'The owner key cannot be disabled or deleted', 'err.forbidden': 'Forbidden',
+    'share': `Your access to H (my self-hosted AI):
+• URL:     {url}
+• API key: {key}   (personal to you, please don't share it)
+• Model:   {model}
+
+{access}
+
+Use it with OpenCode (one command; it asks for the URL and key above):
+  Windows:      irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1 | iex
+  macOS/Linux:  curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | bash
+Then: cd into your project and run  opencode
+
+Troubleshooting: setup stuck at "Checking ..." or the URL won't open → the server is probably off. Message me.`,
+    'share.public': 'Nothing to install. Open the URL in a browser, click Settings, paste the API key, and chat.',
+    'share.tailnet': 'First install Tailscale (https://tailscale.com/download) and join the tailnet I invited you to.',
+  },
+  vi: {
+    'nav.overview': 'Tổng quan', 'nav.keys': 'API keys',
+    'page.overview': 'Tổng quan', 'page.keys': 'API keys',
+    'st.running': 'Đang chạy', 'st.down': 'Mất kết nối', 'st.online': 'online', 'st.offline': 'offline',
+    'st.uptime': 'chạy {h}{m} phút', 'st.hours': '{n} giờ ', 'st.updated': 'Cập nhật {t}', 'st.monitorDown': 'Mất kết nối tới monitor.ps1',
+    'theme': 'Giao diện: {v}', 'theme.system': 'Theo hệ thống', 'theme.light': 'Sáng', 'theme.dark': 'Tối',
+    'ex.public': 'Public · Funnel', 'ex.public.s': 'Ai có URL đều kết nối được, chỉ API key bảo vệ',
+    'ex.tailnet': 'Chỉ tailnet', 'ex.tailnet.s': 'Chỉ máy trong tailnet của bạn mới kết nối được',
+    'ex.none': 'Chưa publish', 'ex.none.s': 'Chỉ máy chủ dùng được H, chạy just public',
+    'al.label.good': 'Ổn', 'al.label.warning': 'Cảnh báo', 'al.label.serious': 'Nghiêm trọng', 'al.label.critical': 'Lỗi',
+    'al.down': 'Server H không phản hồi', 'al.down.h': 'Kiểm tra cửa sổ start-server.ps1 hoặc chạy just up.',
+    'al.warp': 'Cloudflare WARP đang bật, người ngoài sẽ không kết nối được', 'al.warp.h': 'WARP chặn đường Tailscale Funnel (treo ở bước TLS). Tắt WARP trên máy chủ: warp-cli disconnect.',
+    'al.queue': '{n} request đang xếp hàng', 'al.queue.h': 'Cả 2 slot đều bận.',
+    'al.err': '{n} lỗi trong 10 phút qua',
+    'al.unauth': '{n} lần gọi sai API key trong 10 phút qua', 'al.unauth.h': 'Có máy đang dùng key cũ/sai. Nếu không phải bạn: tắt hoặc xoá key ở trang API keys.',
+    'al.trunc': '{n} request bị cắt context', 'al.trunc.h': 'Tăng $CtxSize hoặc giảm $Parallel.',
+    'al.slow': 'Request gần nhất sinh chậm: {v} tok/s', 'al.slow.h': 'Thường do 2 request chạy cùng lúc, hoặc GPU bị app khác (game…) dùng.',
+    'al.ok': 'Mọi thứ ổn', 'al.ok.h': 'Server phản hồi, không lỗi, không request xếp hàng.',
+    't.gen': 'Tốc độ sinh', 't.pre': 'Đọc prompt', 't.slots': 'Slot bận', 't.vram': 'VRAM', 't.ram': 'RAM',
+    't.noReq': 'chưa có request', 't.noLong': 'chưa có prompt dài', 't.tokAt': '{n} token · {t}', 't.tokIn': '{n} token / {s} s',
+    't.queue': 'xếp hàng {q} · {n} request', 't.gpu': 'GPU đang dùng {v}%', 't.server': 'server H dùng {v} GB',
+    'c.gen': 'Tốc độ sinh mỗi request', 'c.gen.s': 'token/giây · đo khi request kết thúc',
+    'c.pre': 'Tốc độ đọc prompt', 'c.pre.s': 'token/giây · request có prompt mới ≥ 256 token',
+    'c.live': 'Tốc độ sinh trực tiếp theo slot', 'c.live.s': 'trung bình 3 giây · 2 slot chạy cùng lúc sẽ chia nhau tốc độ',
+    'c.tok': 'Token mỗi request', 'c.tok.s': '40 request gần nhất · phần cache không phải đọc lại',
+    'c.gpu': 'GPU sử dụng', 'c.gpu.s': '% · 30 phút gần nhất',
+    'c.slots': 'Slot', 'c.slots.s': 'context đang dùng / tối đa',
+    'c.events': 'Sự kiện & cảnh báo', 'c.events.s': 'từ log server · lặp liền nhau được gộp',
+    'c.reqs': 'Request gần đây', 'c.reqs.s': 'số liệu đầy đủ của các chart',
+    'ch.gen': 'Tốc độ sinh', 'ch.pre': 'Đọc prompt', 'ch.slot': 'Slot {n}', 'ch.gpu': 'GPU',
+    'ch.empty.gen': 'Cần ít nhất 2 request', 'ch.empty.pre': 'Cần ít nhất 2 request có prompt dài',
+    'ch.empty.live': 'Có dữ liệu khi đang sinh câu trả lời dài', 'ch.empty.gpu': 'Đang lấy mẫu…', 'ch.empty.tok': 'Chưa có request',
+    'ch.newPrompt': 'Prompt xử lý mới', 'ch.cache': 'Lấy từ cache', 'ch.generated': 'Sinh ra', 'ch.decoded': 'Đã sinh',
+    'x.slot': 'Slot', 'x.newPrompt': 'Prompt mới', 'x.cache': 'Cache', 'x.gen': 'Sinh', 'x.total': 'Tổng', 'x.tokens': '{n} token', 'x.vram': 'VRAM', 'x.busy': 'Slot bận',
+    'sl.busy': 'Đang chạy', 'sl.idle': 'Rảnh', 'sl.gen': '{n} sinh', 'sl.na': 'Không đọc được /slots',
+    'ev.E': 'Lỗi', 'ev.W': 'Cảnh báo', 'ev.S': 'Hệ thống', 'ev.none': 'Không có sự kiện',
+    'ev.ready': 'Server sẵn sàng', 'ev.loading': 'Đang nạp model {arg}', 'ev.stopped': 'Server dừng',
+    'th.time': 'Giờ', 'th.slot': 'Slot', 'th.prompt': 'Prompt', 'th.cache': 'Cache', 'th.readps': 'Đọc t/s', 'th.gen': 'Sinh', 'th.genps': 'Sinh t/s', 'th.total': 'Tổng',
+    'rq.none': 'Chưa có request',
+    'k.pending': 'Có thay đổi chưa áp dụng', 'k.pending.s': 'Server chỉ đọc danh sách key lúc khởi động. Áp dụng sẽ khởi động lại (~15 giây), request đang chạy bị ngắt.',
+    'k.apply': 'Áp dụng & khởi động lại', 'k.applying': 'Đang khởi động lại…', 'k.applied': 'Server đã chạy với danh sách key mới',
+    'k.name.ph': 'Đặt tên key, vd: Laptop của Nam, Điện thoại…', 'k.add': 'Thêm key', 'k.needName': 'Đặt tên cho key trước nhé',
+    'k.created': 'Đã tạo key cho', 'k.copyKey': 'Copy key', 'k.copyMsg': 'Copy tin nhắn gửi',
+    'k.reveal.note': 'Tin nhắn gồm URL, key và lệnh cài OpenCode một dòng. Bấm Áp dụng để key có hiệu lực.',
+    'k.th.name': 'Tên', 'k.th.key': 'Key', 'k.th.created': 'Tạo lúc', 'k.th.status': 'Trạng thái',
+    'k.owner': 'Máy chủ (owner)', 'k.alwaysOn': 'Luôn bật', 'k.on': 'Bật', 'k.off': 'Tắt', 'k.clickOff': 'Bấm để tắt', 'k.clickOn': 'Bấm để bật',
+    'k.rename': 'Đổi tên', 'k.show': 'Hiện', 'k.hide': 'Ẩn', 'k.copy': 'Copy key', 'k.share': 'Copy tin nhắn gửi', 'k.del': 'Xoá', 'k.close': 'Đóng',
+    'k.foot': '{n} key · {on} đang bật · URL {url} · {mode} · trang này chỉ mở được trên máy chủ',
+    'k.noTs': '(chưa có Tailscale)',
+    'toast.copied': 'Đã copy {what}', 'toast.key': 'key', 'toast.msg': 'tin nhắn', 'toast.clip': 'Trình duyệt chặn clipboard', 'toast.load': 'Không tải được danh sách key',
+    'toast.created': 'Đã tạo key "{n}"', 'toast.disabled': 'Đã tắt "{n}"', 'toast.enabled': 'Đã bật "{n}"', 'toast.deleted': 'Đã xoá "{n}"', 'toast.renamed': 'Đã đổi tên',
+    'm.delTitle': 'Xoá key "{n}"?', 'm.delBody': 'Máy dùng key này sẽ mất quyền truy cập sau khi bấm Áp dụng. Không hoàn tác được.', 'm.cancel': 'Huỷ', 'm.delete': 'Xoá',
+    'err.name_required': 'Cần đặt tên cho key', 'err.invalid': 'Yêu cầu không hợp lệ', 'err.owner_locked': 'Không thể tắt/xoá key của máy chủ', 'err.forbidden': 'Bị từ chối',
+    'share': `Thông tin dùng H (AI local của mình):
+• URL:     {url}
+• API key: {key}   (key riêng của bạn, đừng chia sẻ)
+• Model:   {model}
+
+{access}
+
+Dùng với OpenCode (một lệnh, script sẽ hỏi URL và key ở trên):
+  Windows:      irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1 | iex
+  macOS/Linux:  curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | bash
+Sau đó: cd vào thư mục project và chạy  opencode
+
+Gặp lỗi: script đứng ở "Checking ..." hoặc không mở được URL → máy chủ có thể đang tắt, nhắn mình nhé.`,
+    'share.public': 'Không cần cài gì thêm. Mở URL trên trình duyệt, vào Settings, dán API key là chat được.',
+    'share.tailnet': 'Cần cài Tailscale trước (https://tailscale.com/download) và vào tailnet mình đã mời.',
+  },
+};
+let lang = localStorage.getItem('h-lang') || 'en';
+const t = (k, p = {}) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => p[x] ?? '');
+const LOC = () => lang === 'vi' ? 'vi-VN' : 'en-US';
+function applyStatic() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  $('name').placeholder = t('k.name.ph');
+  $('revealClose').title = t('k.close');
+  if (!applying) $('applyBtn').innerHTML = `<i data-lucide="refresh-cw"></i>${t('k.apply')}`;
+  document.querySelectorAll('#langSwitch button').forEach(b => {
+    const on = b.dataset.lang === lang;
+    b.className = 'flex-1 py-1.5 rounded-lg transition ' + (on ? 'bg-white dark:bg-zinc-700 shadow-sm text-zinc-900 dark:text-white' : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200');
+  });
+  $('langMobile').textContent = lang === 'en' ? 'VI' : 'EN';
+}
+function setLang(l) { lang = l; localStorage.setItem('h-lang', l); applyStatic(); applyTheme(); go(true); renderStatus(); renderKeys(); }
+
+/* =============================== utils =============================== */
 const $ = (id) => document.getElementById(id);
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const fmt = (n, d = 0) => (n == null || isNaN(n)) ? '–' : Number(n).toLocaleString('vi-VN', { maximumFractionDigits: d, minimumFractionDigits: d });
-const fmtK = (n) => n >= 10000 ? (n / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'K' : fmt(n);
-const hhmm = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-const hhmmss = (t) => new Date(t).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const fmt = (n, d = 0) => (n == null || isNaN(n)) ? '–' : Number(n).toLocaleString(LOC(), { maximumFractionDigits: d, minimumFractionDigits: d });
+const fmtK = (n) => n >= 10000 ? (n / 1000).toLocaleString(LOC(), { maximumFractionDigits: 1 }) + 'K' : fmt(n);
+const hhmm = (x) => new Date(x).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit' });
+const hhmmss = (x) => new Date(x).toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const icons = () => window.lucide && lucide.createIcons();
 
-/* ---------------- toasts & modal ---------------- */
 function toast(msg, kind = 'ok') {
   const ic = { ok: ['check-circle-2', 'text-emerald-500'], err: ['x-circle', 'text-red-500'], info: ['info', 'text-blue-500'] }[kind];
   const el = document.createElement('div');
@@ -195,58 +355,58 @@ function confirmModal(title, body) {
   });
 }
 
-/* ---------------- theme ---------------- */
+/* =============================== theme =============================== */
 let theme = localStorage.getItem('h-theme') || 'system';
 function applyTheme() {
   const dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
-  const lbl = { system: ['monitor', 'Theo hệ thống'], light: ['sun', 'Sáng'], dark: ['moon', 'Tối'] }[theme];
-  $('themeBtn').innerHTML = `<i data-lucide="${lbl[0]}" class="text-[18px]"></i>Giao diện: ${lbl[1]}`;
+  const ic = { system: 'monitor', light: 'sun', dark: 'moon' }[theme];
+  $('themeBtn').innerHTML = `<i data-lucide="${ic}" class="text-[18px]"></i>${t('theme', { v: t('theme.' + theme) })}`;
   icons();
 }
-$('themeBtn').onclick = () => { theme = { system: 'light', light: 'dark', dark: 'system' }[theme]; localStorage.setItem('h-theme', theme); applyTheme(); renderOverview(); };
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); renderOverview(); });
+$('themeBtn').onclick = () => { theme = { system: 'light', light: 'dark', dark: 'system' }[theme]; localStorage.setItem('h-theme', theme); applyTheme(); applyStatic(); renderOverview(); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); applyStatic(); renderOverview(); });
 
-/* ---------------- router ---------------- */
+/* =============================== router =============================== */
 let route = 'overview';
-function go() {
+function go(keepAnim) {
   route = (location.hash.replace('#/', '') || 'overview');
   if (!['overview', 'keys'].includes(route)) route = 'overview';
   for (const r of ['overview', 'keys']) {
     const v = $('view-' + r);
-    if (r === route) { v.classList.remove('hidden'); v.classList.remove('view'); void v.offsetWidth; v.classList.add('view'); }
+    if (r === route) { v.classList.remove('hidden'); if (!keepAnim) { v.classList.remove('view'); void v.offsetWidth; v.classList.add('view'); } }
     else v.classList.add('hidden');
   }
   document.querySelectorAll('.nav-link').forEach(a => {
     const on = a.dataset.route === route;
-    a.classList.toggle('nav-active', on);
-    a.classList.toggle('text-blue-700', on); a.classList.toggle('dark:text-blue-300', on);
+    a.classList.toggle('nav-active', on); a.classList.toggle('text-blue-700', on); a.classList.toggle('dark:text-blue-300', on);
   });
-  $('pageTitle').textContent = route === 'keys' ? 'API keys' : 'Tổng quan';
+  $('pageTitle').textContent = t('page.' + route);
   if (route === 'keys') loadKeys(); else renderOverview();
 }
-window.addEventListener('hashchange', go);
+window.addEventListener('hashchange', () => go());
 
-/* ---------------- charts ---------------- */
+/* =============================== charts =============================== */
 function yScale(v) {
   if (!(v > 0)) v = 1;
   const raw = v / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), m = raw / p;
   const step = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p, max = Math.ceil(v / step) * step;
-  const ticks = []; for (let t = 0; t <= max + step / 2; t += step) ticks.push(t);
+  const ticks = []; for (let x = 0; x <= max + step / 2; x += step) ticks.push(x);
   return { max, ticks };
 }
-const axisFmt = (max) => (v) => max >= 10000 ? (v === 0 ? '0' : (v / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + 'K') : fmt(v, v % 1 ? 1 : 0);
+const axisFmt = (max) => (v) => max >= 10000 ? (v === 0 ? '0' : (v / 1000).toLocaleString(LOC(), { maximumFractionDigits: 1 }) + 'K') : fmt(v, v % 1 ? 1 : 0);
 function timeTicks(x0, x1, n) {
   const steps = [60e3, 120e3, 300e3, 600e3, 900e3, 1800e3, 3600e3, 7200e3, 21600e3];
   const step = steps.find(s => (x1 - x0) / s <= n) || steps[steps.length - 1];
-  const out = []; for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) out.push(t);
+  const out = []; for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) out.push(x);
   return out;
 }
 const tipBox = 'tip rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white/95 dark:bg-zinc-900/95 backdrop-blur px-3 py-2 text-xs shadow-xl whitespace-nowrap';
+const emptyBox = (icon, text) => `<div class="h-[200px] flex items-center justify-center gap-2 text-sm text-zinc-400 whitespace-nowrap"><i data-lucide="${icon}"></i>${esc(text)}</div>`;
 const hover = {};
 function lineChart(el, series, opt) {
   const all = series.flatMap(s => s.points);
-  if (all.length < 2) { el.innerHTML = `<div class="h-[200px] flex items-center justify-center gap-2 text-sm text-zinc-400 whitespace-nowrap"><i data-lucide="chart-line"></i>${opt.empty || 'Chưa có dữ liệu'}</div>`; return; }
+  if (all.length < 2) { el.innerHTML = emptyBox('chart-line', opt.empty); return; }
   const W = Math.max(320, el.clientWidth), H = 200, m = { l: 44, r: 54, t: 10, b: 24 };
   const x0 = Math.min(...all.map(p => p.x)), x1 = Math.max(...all.map(p => p.x));
   const sc = opt.yMax ? { max: opt.yMax, ticks: [0, .25, .5, .75, 1].map(f => f * opt.yMax) } : yScale(Math.max(...all.map(p => p.y)) * 1.05);
@@ -258,7 +418,7 @@ function lineChart(el, series, opt) {
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${i ? css('--grid') : css('--axis')}" stroke-width="1"/>`;
     s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="${css('--text-muted')}" style="font-variant-numeric:tabular-nums">${af(v)}</text>`;
   });
-  for (const t of timeTicks(x0, x1, 6)) s += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css('--text-muted')}">${hhmm(t)}</text>`;
+  for (const x of timeTicks(x0, x1, 6)) s += `<text x="${X(x)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="${css('--text-muted')}">${hhmm(x)}</text>`;
   for (const se of series) {
     const pts = se.points; if (!pts.length) continue;
     const col = css(se.color), runs = [[]];
@@ -296,14 +456,14 @@ function lineChart(el, series, opt) {
   if (hover[el.id] != null) show(hover[el.id]);
 }
 function columnChart(el, rows) {
-  if (!rows.length) { el.innerHTML = '<div class="h-[200px] flex items-center justify-center gap-2 text-sm text-zinc-400"><i data-lucide="chart-column"></i>Chưa có request</div>'; return; }
+  if (!rows.length) { el.innerHTML = emptyBox('chart-column', t('ch.empty.tok')); return; }
   const W = Math.max(320, el.clientWidth), H = 200, m = { l: 44, r: 10, t: 10, b: 24 };
   const sc = yScale(Math.max(...rows.map(r => r.a + r.b)) * 1.05), yMax = sc.max, af = axisFmt(yMax);
   const band = (W - m.l - m.r) / rows.length, bw = Math.min(24, Math.max(3, band - 2));
   const Y = (v) => H - m.b - (v / yMax) * (H - m.t - m.b);
   const c1 = css('--series-1'), c2 = css('--series-2');
   const top = (x, y, w, h) => { const r = Math.min(4, h, w / 2); return `M${x} ${y + h} V${y + r} Q${x} ${y} ${x + r} ${y} H${x + w - r} Q${x + w} ${y} ${x + w} ${y + r} V${y + h} Z`; };
-  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Token mỗi request">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(t('c.tok'))}">`;
   sc.ticks.forEach((v, i) => {
     s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${i ? css('--grid') : css('--axis')}" stroke-width="1"/>`;
     s += `<text x="${m.l - 8}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="${css('--text-muted')}">${af(v)}</text>`;
@@ -318,15 +478,15 @@ function columnChart(el, rows) {
   });
   s += `<text x="${m.l}" y="${H - 6}" font-size="11" fill="${css('--text-muted')}">${hhmm(rows[0].t)}</text><text x="${W - m.r}" y="${H - 6}" text-anchor="end" font-size="11" fill="${css('--text-muted')}">${hhmm(rows[rows.length - 1].t)}</text>`;
   s += `</svg><div class="${tipBox}"></div>`;
-  el.innerHTML = `<div class="flex gap-4 text-xs text-zinc-500 mb-1"><span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:${c1}"></i>Prompt xử lý mới</span><span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:${c2}"></i>Lấy từ cache</span></div>` + s;
+  el.innerHTML = `<div class="flex gap-4 text-xs text-zinc-500 mb-1"><span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:${c1}"></i>${t('ch.newPrompt')}</span><span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-[3px]" style="background:${c2}"></i>${t('ch.cache')}</span></div>` + s;
   const svg = el.querySelector('svg'), tip = el.querySelector('.tip');
   svg.querySelectorAll('.hit').forEach(h => {
     h.addEventListener('mouseenter', () => {
       const r = rows[+h.dataset.i];
-      tip.innerHTML = `<div class="text-zinc-400 mb-1">${hhmmss(r.t)} · slot ${r.slot}</div>
-        <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${c1}"></span>Prompt mới<b class="ml-auto pl-4">${fmt(r.a)}</b></div>
-        <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${c2}"></span>Cache<b class="ml-auto pl-4">${fmt(r.b)}</b></div>
-        <div class="flex gap-4 text-zinc-500"><span>Sinh ra</span><b class="ml-auto">${fmt(r.gen)}</b></div>`;
+      tip.innerHTML = `<div class="text-zinc-400 mb-1">${hhmmss(r.t)} · ${t('ch.slot', { n: r.slot })}</div>
+        <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${c1}"></span>${t('ch.newPrompt')}<b class="ml-auto pl-4">${fmt(r.a)}</b></div>
+        <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full" style="background:${c2}"></span>${t('ch.cache')}<b class="ml-auto pl-4">${fmt(r.b)}</b></div>
+        <div class="flex gap-4 text-zinc-500"><span>${t('ch.generated')}</span><b class="ml-auto">${fmt(r.gen)}</b></div>`;
       tip.style.display = 'block';
       const rr = svg.getBoundingClientRect(), sx = rr.width / W, cx = (+h.getAttribute('x') + band / 2) * sx;
       let left = cx + 14; if (left + tip.offsetWidth > rr.width) left = cx - tip.offsetWidth - 14;
@@ -336,31 +496,32 @@ function columnChart(el, rows) {
   });
 }
 
-/* ---------------- overview ---------------- */
+/* =============================== overview =============================== */
 let D = null;
 const ALERT = {
-  good: ['check-circle-2', 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30', 'text-emerald-600 dark:text-emerald-400', 'Ổn'],
-  warning: ['alert-triangle', 'border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30', 'text-amber-600 dark:text-amber-400', 'Cảnh báo'],
-  serious: ['alert-octagon', 'border-orange-200 dark:border-orange-800/60 bg-orange-50/70 dark:bg-orange-950/30', 'text-orange-600 dark:text-orange-400', 'Nghiêm trọng'],
-  critical: ['x-octagon', 'border-red-200 dark:border-red-800/60 bg-red-50/70 dark:bg-red-950/30', 'text-red-600 dark:text-red-400', 'Lỗi'],
+  good: ['check-circle-2', 'border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/70 dark:bg-emerald-950/30', 'text-emerald-600 dark:text-emerald-400'],
+  warning: ['alert-triangle', 'border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30', 'text-amber-600 dark:text-amber-400'],
+  serious: ['alert-octagon', 'border-orange-200 dark:border-orange-800/60 bg-orange-50/70 dark:bg-orange-950/30', 'text-orange-600 dark:text-orange-400'],
+  critical: ['x-octagon', 'border-red-200 dark:border-red-800/60 bg-red-50/70 dark:bg-red-950/30', 'text-red-600 dark:text-red-400'],
 };
+const evText = (e) => e.code ? t('ev.' + e.code, { arg: e.arg || '' }) : e.msg;
 function computeAlerts(d) {
   const out = [], now = Date.now(), L = d.latest;
-  if (!L || !L.online) out.push(['critical', 'Server H không phản hồi', 'Kiểm tra cửa sổ start-server.ps1 hoặc chạy lại nó.']);
-  if (L?.warp && L?.expose !== 'none') out.push(['critical', 'Cloudflare WARP đang bật — người ngoài sẽ không kết nối được', 'WARP chặn đường Tailscale Funnel/tailnet (treo ở bước TLS). Tắt WARP trên máy chủ: warp-cli disconnect.']);
+  if (!L || !L.online) out.push(['critical', t('al.down'), t('al.down.h')]);
+  if (L?.warp && L?.expose && L.expose !== 'none') out.push(['critical', t('al.warp'), t('al.warp.h')]);
   const deferred = L?.metrics?.requests_deferred || 0;
-  if (deferred > 0) out.push(['warning', `${deferred} request đang xếp hàng`, 'Cả 2 slot đều bận.']);
+  if (deferred > 0) out.push(['warning', t('al.queue', { n: deferred }), t('al.queue.h')]);
   const recent = (d.events || []).filter(e => now - e.t < 10 * 60e3);
   const errs = recent.filter(e => e.level === 'E');
-  if (errs.length) out.push(['critical', `${errs.length} lỗi trong 10 phút qua`, errs[errs.length - 1].msg]);
+  if (errs.length) out.push(['critical', t('al.err', { n: errs.length }), evText(errs[errs.length - 1])]);
   const unauth = recent.filter(e => /unauthorized|Invalid API Key/i.test(e.msg)).length;
-  if (unauth) out.push(['warning', `${unauth} lần gọi sai API key trong 10 phút qua`, 'Có máy đang dùng key cũ/sai. Nếu không phải bạn: tắt hoặc xoá key ở trang API keys.']);
+  if (unauth) out.push(['warning', t('al.unauth', { n: unauth }), t('al.unauth.h')]);
   const reqs = d.requests || [];
   const trunc = reqs.filter(r => r.truncated && now - r.end < 30 * 60e3).length;
-  if (trunc) out.push(['serious', `${trunc} request bị cắt context`, 'Tăng $CtxSize hoặc giảm $Parallel.']);
+  if (trunc) out.push(['serious', t('al.trunc', { n: trunc }), t('al.trunc.h')]);
   const lastGen = [...reqs].reverse().find(r => r.genN >= 32);
-  if (lastGen && lastGen.genTps < 20 && now - lastGen.end < 30 * 60e3) out.push(['warning', `Request gần nhất sinh chậm: ${fmt(lastGen.genTps, 1)} tok/s`, 'Thường do 2 request chạy cùng lúc, hoặc GPU bị app khác dùng.']);
-  if (!out.length) out.push(['good', 'Mọi thứ ổn', 'Server phản hồi, không lỗi, không request xếp hàng.']);
+  if (lastGen && lastGen.genTps < 20 && now - lastGen.end < 30 * 60e3) out.push(['warning', t('al.slow', { v: fmt(lastGen.genTps, 1) }), t('al.slow.h')]);
+  if (!out.length) out.push(['good', t('al.ok'), t('al.ok.h')]);
   return out;
 }
 function tile(icon, grad, label, value, unit, note, meter) {
@@ -372,12 +533,13 @@ function tile(icon, grad, label, value, unit, note, meter) {
 }
 function renderStatus() {
   const L = D?.latest || {}, on = !!L.online;
-  $('pill').innerHTML = `<span class="relative flex w-2 h-2">${on ? '<span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping"></span>' : ''}<span class="relative inline-flex w-2 h-2 rounded-full ${on ? 'bg-emerald-500' : 'bg-red-500'}"></span></span>${on ? 'Đang chạy' : 'Mất kết nối'}`;
+  $('pill').innerHTML = `<span class="relative flex w-2 h-2">${on ? '<span class="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60 animate-ping"></span>' : ''}<span class="relative inline-flex w-2 h-2 rounded-full ${on ? 'bg-emerald-500' : 'bg-red-500'}"></span></span>${on ? t('st.running') : t('st.down')}`;
   const up = L.serverStart ? Math.floor((Date.now() - L.serverStart) / 60000) : null;
-  $('sbStatus').innerHTML = `<div class="flex items-center gap-2 font-medium mb-1"><i data-lucide="server" class="text-zinc-400"></i>${esc(D?.agent || 'H')} · ${on ? 'online' : 'offline'}</div>
-    <div class="text-zinc-500">${up != null ? `chạy ${up >= 60 ? Math.floor(up / 60) + ' giờ ' : ''}${up % 60} phút` : '—'}</div>`;
+  $('sbStatus').innerHTML = `<div class="flex items-center gap-2 font-medium mb-1"><i data-lucide="server" class="text-zinc-400"></i>${esc(D?.agent || 'H')} · ${on ? t('st.online') : t('st.offline')}</div>
+    <div class="text-zinc-500">${up != null ? t('st.uptime', { h: up >= 60 ? t('st.hours', { n: Math.floor(up / 60) }) : '', m: up % 60 }) : '—'}</div>`;
   $('sbModel').textContent = (D?.model || '').split('/').pop() || 'local AI';
-  $('updated').textContent = L.t ? 'Cập nhật ' + hhmmss(L.t) : '';
+  $('updated').textContent = L.t ? t('st.updated', { t: hhmmss(L.t) }) : '';
+  icons();
 }
 function renderOverview() {
   if (!D || route !== 'overview') return;
@@ -385,74 +547,76 @@ function renderOverview() {
   $('alerts').innerHTML = computeAlerts(D).map(([k, msg, hint]) => {
     const a = ALERT[k];
     return `<div class="flex items-start gap-3 rounded-xl border ${a[1]} px-4 py-3 text-sm"><i data-lucide="${a[0]}" class="${a[2]} text-lg mt-0.5 shrink-0"></i>
-      <div><span class="font-semibold">${a[3]}:</span> ${esc(msg)} <span class="text-zinc-500 dark:text-zinc-400">— ${esc(hint)}</span></div></div>`;
+      <div><span class="font-semibold">${t('al.label.' + k)}:</span> ${esc(msg)} <span class="text-zinc-500 dark:text-zinc-400">— ${esc(hint)}</span></div></div>`;
   }).join('');
   const lastGen = [...reqs].reverse().find(r => r.genN >= 16), lastPre = [...reqs].reverse().find(r => r.promptN >= 256);
   const slots = L.slots || [], busy = slots.filter(s => s.busy).length, g = L.gpu || {}, ram = L.ram || {};
   $('tiles').innerHTML = [
-    tile('zap', 'from-blue-500 to-indigo-500', 'Tốc độ sinh', lastGen ? fmt(lastGen.genTps, 1) : '–', 'tok/s', lastGen ? `${fmt(lastGen.genN)} token · ${hhmm(lastGen.end)}` : 'chưa có request'),
-    tile('book-open-text', 'from-violet-500 to-fuchsia-500', 'Đọc prompt', lastPre ? fmt(lastPre.promptTps) : '–', 'tok/s', lastPre ? `${fmt(lastPre.promptN)} token / ${fmt(lastPre.promptMs / 1000, 1)} s` : 'chưa có prompt dài'),
-    tile('layers', 'from-emerald-500 to-teal-500', 'Slot bận', busy, '/ ' + (slots.length || D.parallel), `xếp hàng ${fmt(L.metrics?.requests_deferred || 0)} · ${fmt(reqs.length)} request`),
-    tile('cpu', 'from-orange-500 to-amber-500', 'VRAM', g.vramGB != null ? fmt(g.vramGB, 1) : '–', '/ ' + fmt(g.vramTotalGB, 1) + ' GB', `GPU đang dùng ${fmt(g.util)}%`, g.vramTotalGB ? g.vramGB / g.vramTotalGB * 100 : 0),
-    tile('memory-stick', 'from-sky-500 to-cyan-500', 'RAM', ram.usedGB != null ? fmt(ram.usedGB, 1) : '–', '/ ' + fmt(ram.totalGB, 0) + ' GB', `server H dùng ${fmt(ram.serverGB, 1)} GB`, ram.totalGB ? ram.usedGB / ram.totalGB * 100 : 0),
+    tile('zap', 'from-blue-500 to-indigo-500', t('t.gen'), lastGen ? fmt(lastGen.genTps, 1) : '–', 'tok/s', lastGen ? t('t.tokAt', { n: fmt(lastGen.genN), t: hhmm(lastGen.end) }) : t('t.noReq')),
+    tile('book-open-text', 'from-violet-500 to-fuchsia-500', t('t.pre'), lastPre ? fmt(lastPre.promptTps) : '–', 'tok/s', lastPre ? t('t.tokIn', { n: fmt(lastPre.promptN), s: fmt(lastPre.promptMs / 1000, 1) }) : t('t.noLong')),
+    tile('layers', 'from-emerald-500 to-teal-500', t('t.slots'), busy, '/ ' + (slots.length || D.parallel), t('t.queue', { q: fmt(L.metrics?.requests_deferred || 0), n: fmt(reqs.length) })),
+    tile('cpu', 'from-orange-500 to-amber-500', t('t.vram'), g.vramGB != null ? fmt(g.vramGB, 1) : '–', '/ ' + fmt(g.vramTotalGB, 1) + ' GB', t('t.gpu', { v: fmt(g.util) }), g.vramTotalGB ? g.vramGB / g.vramTotalGB * 100 : 0),
+    tile('memory-stick', 'from-sky-500 to-cyan-500', t('t.ram'), ram.usedGB != null ? fmt(ram.usedGB, 1) : '–', '/ ' + fmt(ram.totalGB, 0) + ' GB', t('t.server', { v: fmt(ram.serverGB, 1) }), ram.totalGB ? ram.usedGB / ram.totalGB * 100 : 0),
   ].join('');
 
-  const extra = (r) => [['Slot', r.slot], ['Prompt mới', fmt(r.promptN)], ['Cache', fmt(r.cached)], ['Sinh', fmt(r.genN) + ' token'], ['Tổng', fmt(r.totalMs / 1000, 1) + ' s']];
-  lineChart($('cGen'), [{ name: 'Tốc độ sinh', color: '--series-1', points: reqs.filter(r => r.genN >= 16).slice(-120).map(r => ({ x: r.end, y: r.genTps, extra: extra(r) })) }], { unit: 'tok/s', dec: 1, dots: true, label: 'Tốc độ sinh', empty: 'Cần ít nhất 2 request' });
-  lineChart($('cPre'), [{ name: 'Đọc prompt', color: '--series-1', points: reqs.filter(r => r.promptN >= 256).slice(-120).map(r => ({ x: r.end, y: r.promptTps, extra: extra(r) })) }], { unit: 'tok/s', dots: true, label: 'Tốc độ đọc prompt', empty: 'Cần ít nhất 2 request có prompt dài' });
+  const extra = (r) => [[t('x.slot'), r.slot], [t('x.newPrompt'), fmt(r.promptN)], [t('x.cache'), fmt(r.cached)], [t('x.gen'), t('x.tokens', { n: fmt(r.genN) })], [t('x.total'), fmt(r.totalMs / 1000, 1) + ' s']];
+  lineChart($('cGen'), [{ name: t('ch.gen'), color: '--series-1', points: reqs.filter(r => r.genN >= 16).slice(-120).map(r => ({ x: r.end, y: r.genTps, extra: extra(r) })) }], { unit: 'tok/s', dec: 1, dots: true, label: t('c.gen'), empty: t('ch.empty.gen') });
+  lineChart($('cPre'), [{ name: t('ch.pre'), color: '--series-1', points: reqs.filter(r => r.promptN >= 256).slice(-120).map(r => ({ x: r.end, y: r.promptTps, extra: extra(r) })) }], { unit: 'tok/s', dots: true, label: t('c.pre'), empty: t('ch.empty.pre') });
   const live = (D.live || []).filter(p => Date.now() - p.t < 30 * 60e3), ids = [...new Set(live.map(p => p.slot))].sort();
-  lineChart($('cLive'), ids.slice(0, 2).map((id, i) => ({ name: 'Slot ' + id, color: i ? '--series-2' : '--series-1', points: live.filter(p => p.slot === id).map(p => ({ x: p.t, y: p.tg, extra: [['Đã sinh', fmt(p.n) + ' token']] })) })), { unit: 'tok/s', dec: 1, gap: 15000, label: 'Tốc độ sinh trực tiếp', empty: 'Có dữ liệu khi đang sinh câu trả lời dài' });
+  lineChart($('cLive'), ids.slice(0, 2).map((id, i) => ({ name: t('ch.slot', { n: id }), color: i ? '--series-2' : '--series-1', points: live.filter(p => p.slot === id).map(p => ({ x: p.t, y: p.tg, extra: [[t('ch.decoded'), t('x.tokens', { n: fmt(p.n) })]] })) })), { unit: 'tok/s', dec: 1, gap: 15000, label: t('c.live'), empty: t('ch.empty.live') });
   columnChart($('cTok'), reqs.slice(-40).map(r => ({ t: r.end, a: r.promptN, b: r.cached, gen: r.genN, slot: r.slot })));
   const samp = (D.samples || []).filter(p => p.gpu != null);
-  lineChart($('cGpu'), [{ name: 'GPU', color: '--series-1', points: samp.map(p => ({ x: p.t, y: p.gpu, extra: [['VRAM', fmt(p.vram, 1) + ' GB'], ['Slot bận', p.busy]] })) }], { unit: '%', yMax: 100, gap: 10000, label: 'GPU', empty: 'Đang lấy mẫu…' });
+  lineChart($('cGpu'), [{ name: t('ch.gpu'), color: '--series-1', points: samp.map(p => ({ x: p.t, y: p.gpu, extra: [[t('x.vram'), fmt(p.vram, 1) + ' GB'], [t('x.busy'), p.busy]] })) }], { unit: '%', yMax: 100, gap: 10000, label: t('c.gpu'), empty: t('ch.empty.gpu') });
 
   $('slots').innerHTML = slots.length ? slots.map(s => {
     const used = s.busy ? s.prompt + s.decoded : 0, pct = s.nCtx ? used / s.nCtx * 100 : 0;
-    return `<div><div class="flex items-center gap-2 text-sm mb-1.5"><b>Slot ${s.id}</b>
-      <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${s.busy ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}"><i data-lucide="${s.busy ? 'loader-circle' : 'moon'}" class="${s.busy ? 'animate-spin' : ''}"></i>${s.busy ? 'Đang chạy' : 'Rảnh'}</span>
-      <span class="ml-auto text-xs text-zinc-500 tabular-nums">${fmt(used)} / ${fmtK(s.nCtx)}${s.busy ? ' · ' + fmt(s.decoded) + ' sinh' : ''}</span></div>
+    return `<div><div class="flex items-center gap-2 text-sm mb-1.5"><b>${t('ch.slot', { n: s.id })}</b>
+      <span class="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${s.busy ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}"><i data-lucide="${s.busy ? 'loader-circle' : 'moon'}" class="${s.busy ? 'animate-spin' : ''}"></i>${s.busy ? t('sl.busy') : t('sl.idle')}</span>
+      <span class="ml-auto text-xs text-zinc-500 tabular-nums">${fmt(used)} / ${fmtK(s.nCtx)}${s.busy ? ' · ' + t('sl.gen', { n: fmt(s.decoded) }) : ''}</span></div>
       <div class="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"><div class="h-full rounded-full bg-gradient-to-r from-blue-500 to-violet-500 transition-all duration-700" style="width:${pct}%"></div></div></div>`;
-  }).join('') : '<div class="text-sm text-zinc-400">Không đọc được /slots</div>';
+  }).join('') : `<div class="text-sm text-zinc-400">${t('sl.na')}</div>`;
 
   const ev = [];
   for (const e of (D.events || [])) { const p = ev[ev.length - 1]; if (p && p.msg === e.msg && p.level === e.level) { p.n++; p.t = e.t; } else ev.push({ ...e, n: 1 }); }
-  const LV = { E: ['x-octagon', 'text-red-500', 'Lỗi'], W: ['alert-triangle', 'text-amber-500', 'Cảnh báo'], S: ['power', 'text-emerald-500', 'Hệ thống'] };
+  const LV = { E: ['x-octagon', 'text-red-500'], W: ['alert-triangle', 'text-amber-500'], S: ['power', 'text-emerald-500'] };
   $('events').innerHTML = ev.length ? ev.slice(-80).reverse().map(e => {
     const l = LV[e.level] || LV.S;
     return `<tr class="border-b last:border-0 border-zinc-100 dark:border-zinc-800/70"><td class="py-2 px-1 text-xs text-zinc-500 whitespace-nowrap tabular-nums">${hhmmss(e.t)}</td>
-      <td class="py-2 px-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-xs font-medium"><i data-lucide="${l[0]}" class="${l[1]}"></i>${l[2]}</span></td>
-      <td class="py-2 px-1">${esc(e.msg)}${e.n > 1 ? `<span class="ml-2 text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">×${e.n}</span>` : ''}</td></tr>`;
-  }).join('') : '<tr><td class="py-6 text-center text-zinc-400">Không có sự kiện</td></tr>';
+      <td class="py-2 px-2 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-xs font-medium"><i data-lucide="${l[0]}" class="${l[1]}"></i>${t('ev.' + (LV[e.level] ? e.level : 'S'))}</span></td>
+      <td class="py-2 px-1">${esc(evText(e))}${e.n > 1 ? `<span class="ml-2 text-xs px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">×${e.n}</span>` : ''}</td></tr>`;
+  }).join('') : `<tr><td class="py-6 text-center text-zinc-400">${t('ev.none')}</td></tr>`;
   $('reqs').innerHTML = reqs.length ? reqs.slice(-60).reverse().map(r => `<tr class="border-b last:border-0 border-zinc-100 dark:border-zinc-800/70">
     <td class="py-2 text-zinc-500">${hhmmss(r.end)}</td><td class="text-right">${r.slot}</td><td class="text-right">${fmt(r.promptN)}</td><td class="text-right">${fmt(r.cached)}</td>
     <td class="text-right">${fmt(r.promptTps)}</td><td class="text-right">${fmt(r.genN)}</td><td class="text-right">${fmt(r.genTps, 1)}</td><td class="text-right">${fmt(r.totalMs / 1000, 1)} s${r.truncated ? ' ⚠' : ''}</td></tr>`).join('')
-    : '<tr><td colspan="8" class="py-6 text-center text-zinc-400">Chưa có request</td></tr>';
+    : `<tr><td colspan="8" class="py-6 text-center text-zinc-400">${t('rq.none')}</td></tr>`;
   icons();
 }
 async function pollStats() {
   try { D = await (await fetch('/api/stats', { cache: 'no-store' })).json(); }
   catch { if (D) D.latest = { ...(D.latest || {}), online: false }; }
-  renderStatus(); renderOverview(); icons();
+  renderStatus(); renderOverview();
 }
 
-/* ---------------- keys ---------------- */
+/* =============================== keys =============================== */
 let K = null, revealed = new Set(), editing = null, lastCreated = null, applying = false;
 const mask = (k) => k.slice(0, 13) + '•••••' + k.slice(-4);
+const keyName = (k) => k.system && /^(Máy chủ|Server) \(owner\)$/.test(k.name) ? t('k.owner') : k.name;
+const errText = (j, fallback) => j && j.code && I18N.en['err.' + j.code] ? t('err.' + j.code) : (j && j.error) || fallback;
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-H-Admin': '1' }, body: JSON.stringify(body) });
-  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.statusText); return j;
+  const j = await r.json(); if (!r.ok) throw new Error(errText(j, r.statusText)); return j;
 }
-async function copy(text, label) { try { await navigator.clipboard.writeText(text); toast('Đã copy ' + label); } catch { toast('Trình duyệt chặn clipboard', 'err'); } }
-async function loadKeys() { try { K = await api('/api/keys'); renderKeys(); } catch { toast('Không tải được danh sách key', 'err'); } }
+async function copy(text, what) { try { await navigator.clipboard.writeText(text); toast(t('toast.copied', { what: t(what) })); } catch { toast(t('toast.clip'), 'err'); } }
+async function loadKeys() { try { K = await api('/api/keys'); renderKeys(); } catch { toast(t('toast.load'), 'err'); } }
 const EXPOSE = {
-  public: ['globe', 'Public · Funnel', 'border-violet-300 dark:border-violet-700/60 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300', 'Ai có URL đều kết nối được — chỉ API key bảo vệ'],
-  tailnet: ['shield', 'Chỉ tailnet', 'border-sky-300 dark:border-sky-700/60 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300', 'Chỉ máy đã vào tailnet của bạn mới kết nối được'],
-  none: ['plug-zap', 'Chưa publish', 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-500', 'Chỉ máy chủ dùng được — chạy just expose'],
+  public: ['globe', 'ex.public', 'border-violet-300 dark:border-violet-700/60 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300'],
+  tailnet: ['shield', 'ex.tailnet', 'border-sky-300 dark:border-sky-700/60 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300'],
+  none: ['plug-zap', 'ex.none', 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-500'],
 };
 function renderExpose() {
-  const e = EXPOSE[K?.expose] || EXPOSE.none, b = $('exposeBadge');
+  const mode = EXPOSE[K?.expose] ? K.expose : 'none', e = EXPOSE[mode], b = $('exposeBadge');
   b.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ' + e[2];
-  b.title = e[3]; b.innerHTML = `<i data-lucide="${e[0]}"></i>${e[1]}`; icons();
+  b.title = t(e[1] + '.s'); b.innerHTML = `<i data-lucide="${e[0]}"></i>${t(e[1])}`; icons();
 }
 function renderKeys() {
   if (!K) return;
@@ -465,80 +629,68 @@ function renderKeys() {
     const shown = revealed.has(k.id);
     const name = editing === k.id
       ? `<input data-rename="${k.id}" value="${esc(k.name)}" maxlength="60" class="w-full px-2.5 py-1.5 rounded-lg border border-blue-500 bg-transparent focus:outline-none focus:ring-4 focus:ring-blue-500/15">`
-      : `<button data-edit="${k.id}" class="group/n inline-flex items-center gap-2 font-medium text-left" title="Đổi tên">
+      : `<button data-edit="${k.id}" class="group/n inline-flex items-center gap-2 font-medium text-left" title="${t('k.rename')}">
            <span class="w-8 h-8 shrink-0 rounded-lg grid place-items-center ${k.system ? 'bg-gradient-to-br from-blue-500 to-violet-600 text-white' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'}"><i data-lucide="${k.system ? 'server' : 'laptop'}"></i></span>
-           <span class="truncate">${esc(k.name)}</span><i data-lucide="pencil" class="opacity-0 group-hover/n:opacity-60 transition text-xs"></i></button>`;
+           <span class="truncate">${esc(keyName(k))}</span><i data-lucide="pencil" class="opacity-0 group-hover/n:opacity-60 transition text-xs"></i></button>`;
     const status = k.system
-      ? '<span class="inline-flex items-center gap-1.5 text-xs text-zinc-500"><i data-lucide="lock"></i>Luôn bật</span>'
-      : `<button data-toggle="${k.id}" class="inline-flex items-center gap-2 group/t" title="${k.enabled ? 'Bấm để tắt' : 'Bấm để bật'}">
+      ? `<span class="inline-flex items-center gap-1.5 text-xs text-zinc-500"><i data-lucide="lock"></i>${t('k.alwaysOn')}</span>`
+      : `<button data-toggle="${k.id}" class="inline-flex items-center gap-2" title="${k.enabled ? t('k.clickOff') : t('k.clickOn')}">
            <span class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors duration-300 ${k.enabled ? 'bg-emerald-500' : 'bg-zinc-300 dark:bg-zinc-700'}">
              <span class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-300 ${k.enabled ? 'translate-x-[22px]' : 'translate-x-0.5'}"></span></span>
-           <span class="text-xs ${k.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}">${k.enabled ? 'Bật' : 'Tắt'}</span></button>`;
+           <span class="text-xs ${k.enabled ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-500'}">${k.enabled ? t('k.on') : t('k.off')}</span></button>`;
     return `<div class="grid grid-cols-[1.4fr_1.6fr_1fr_1fr_auto] gap-3 items-center px-5 py-3.5 border-b last:border-0 border-zinc-100 dark:border-zinc-800/70 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/30 transition ${k.enabled ? '' : 'opacity-60'}">
       <div class="min-w-0">${name}</div>
       <div class="flex items-center gap-1 min-w-0"><code class="font-mono text-xs text-zinc-600 dark:text-zinc-300 truncate">${shown ? esc(k.key) : esc(mask(k.key))}</code>
-        <button data-show="${k.id}" class="icon-btn shrink-0" title="${shown ? 'Ẩn' : 'Hiện'}"><i data-lucide="${shown ? 'eye-off' : 'eye'}"></i></button>
-        <button data-copykey="${k.id}" class="icon-btn shrink-0" title="Copy key"><i data-lucide="copy"></i></button>
-        ${k.system ? '' : `<button data-share="${k.id}" class="icon-btn shrink-0" title="Copy tin nhắn gửi"><i data-lucide="send"></i></button>`}</div>
-      <div class="text-xs text-zinc-500 tabular-nums">${new Date(k.created).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</div>
+        <button data-show="${k.id}" class="icon-btn shrink-0" title="${shown ? t('k.hide') : t('k.show')}"><i data-lucide="${shown ? 'eye-off' : 'eye'}"></i></button>
+        <button data-copykey="${k.id}" class="icon-btn shrink-0" title="${t('k.copy')}"><i data-lucide="copy"></i></button>
+        ${k.system ? '' : `<button data-share="${k.id}" class="icon-btn shrink-0" title="${t('k.share')}"><i data-lucide="send"></i></button>`}</div>
+      <div class="text-xs text-zinc-500 tabular-nums">${new Date(k.created).toLocaleString(LOC(), { dateStyle: 'short', timeStyle: 'short' })}</div>
       <div>${status}</div>
-      <div class="w-16 text-right">${k.system ? '' : `<button data-del="${k.id}" class="icon-btn hover:!text-red-600 hover:!bg-red-50 dark:hover:!bg-red-950/40" title="Xoá"><i data-lucide="trash-2"></i></button>`}</div>
+      <div class="w-16 text-right">${k.system ? '' : `<button data-del="${k.id}" class="icon-btn hover:!text-red-600 hover:!bg-red-50 dark:hover:!bg-red-950/40" title="${t('k.del')}"><i data-lucide="trash-2"></i></button>`}</div>
     </div>`;
   }).join('');
-  const on = keys.filter(k => k.enabled).length;
-  $('keysFoot').innerHTML = `<i data-lucide="shield-check"></i>${keys.length} key · ${on} đang bật · URL <code class="font-mono">${esc(K.url || '(chưa có Tailscale)')}</code> · ${esc((EXPOSE[K.expose] || EXPOSE.none)[3])} · trang này chỉ mở được trên máy chủ`;
+  const mode = EXPOSE[K.expose] ? K.expose : 'none';
+  $('keysFoot').innerHTML = `<i data-lucide="shield-check"></i>` + t('k.foot', { n: keys.length, on: keys.filter(k => k.enabled).length, url: `<code class="font-mono">${esc(K.url || t('k.noTs'))}</code>`, mode: esc(t(EXPOSE[mode][1] + '.s')) });
   icons();
   const inp = document.querySelector('[data-rename]'); if (inp) { inp.focus(); inp.select(); }
 }
 function shareMessage(k) {
-  const url = K.url || 'https://YOUR-PC.YOUR-TAILNET.ts.net';
-  const access = K.expose === 'public'
-    ? 'Không cần cài gì thêm. Mở URL trên trình duyệt là thấy trang chat; vào Settings và dán API key để dùng.'
-    : 'Cần cài Tailscale (https://tailscale.com/download) và vào tailnet mình đã mời.';
-  return `Thông tin dùng H (AI local):
-• URL: ${url}
-• API key: ${k.key}   (key riêng của bạn, đừng chia sẻ)
-• Model: ${K.agent || 'H'}
-
-${access}
-Cài OpenCode một lệnh (script sẽ hỏi URL và key ở trên):
-  Windows:      irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1 | iex
-  macOS/Linux:  curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | bash`;
+  return t('share', { url: K.url || 'https://YOUR-PC.YOUR-TAILNET.ts.net', key: k.key, model: K.agent || 'H', access: t(K.expose === 'tailnet' ? 'share.tailnet' : 'share.public') });
 }
 $('addForm').onsubmit = async (e) => {
   e.preventDefault();
   const name = $('name').value.trim();
-  if (!name) { $('name').focus(); toast('Đặt tên cho key trước nhé', 'info'); return; }
+  if (!name) { $('name').focus(); toast(t('k.needName'), 'info'); return; }
   try {
     const r = await api('/api/keys/create', { name });
     lastCreated = r.created; $('name').value = '';
     $('revealName').textContent = r.created.name; $('revealKey').textContent = r.created.key;
     const rv = $('reveal'); rv.classList.remove('hidden', 'pop'); void rv.offsetWidth; rv.classList.add('pop');
-    toast('Đã tạo key "' + r.created.name + '"'); await loadKeys();
+    toast(t('toast.created', { n: r.created.name })); await loadKeys();
   } catch (err) { toast(err.message, 'err'); }
 };
 $('revealClose').onclick = () => $('reveal').classList.add('hidden');
-document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => b.dataset.copy === 'key' ? copy(lastCreated.key, 'key') : copy(shareMessage(lastCreated), 'tin nhắn'));
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => b.dataset.copy === 'key' ? copy(lastCreated.key, 'toast.key') : copy(shareMessage(lastCreated), 'toast.msg'));
 $('rows').addEventListener('click', async (e) => {
-  const t = e.target.closest('button'); if (!t) return;
+  const b = e.target.closest('button'); if (!b) return;
   const find = (id) => K.keys.find(k => k.id === id);
   try {
-    if (t.dataset.show) { revealed.has(t.dataset.show) ? revealed.delete(t.dataset.show) : revealed.add(t.dataset.show); renderKeys(); }
-    else if (t.dataset.copykey) copy(find(t.dataset.copykey).key, 'key');
-    else if (t.dataset.share) copy(shareMessage(find(t.dataset.share)), 'tin nhắn');
-    else if (t.dataset.edit) { editing = t.dataset.edit; renderKeys(); }
-    else if (t.dataset.toggle) { const k = find(t.dataset.toggle); await api('/api/keys/toggle', { id: k.id }); toast(k.enabled ? `Đã tắt "${k.name}"` : `Đã bật "${k.name}"`); await loadKeys(); }
-    else if (t.dataset.del) {
-      const k = find(t.dataset.del);
-      if (!await confirmModal(`Xoá key "${k.name}"?`, 'Máy dùng key này sẽ mất quyền truy cập sau khi bấm Áp dụng. Không hoàn tác được.')) return;
-      await api('/api/keys/delete', { id: k.id }); toast('Đã xoá "' + k.name + '"'); await loadKeys();
+    if (b.dataset.show) { revealed.has(b.dataset.show) ? revealed.delete(b.dataset.show) : revealed.add(b.dataset.show); renderKeys(); }
+    else if (b.dataset.copykey) copy(find(b.dataset.copykey).key, 'toast.key');
+    else if (b.dataset.share) copy(shareMessage(find(b.dataset.share)), 'toast.msg');
+    else if (b.dataset.edit) { editing = b.dataset.edit; renderKeys(); }
+    else if (b.dataset.toggle) { const k = find(b.dataset.toggle); await api('/api/keys/toggle', { id: k.id }); toast(t(k.enabled ? 'toast.disabled' : 'toast.enabled', { n: keyName(k) })); await loadKeys(); }
+    else if (b.dataset.del) {
+      const k = find(b.dataset.del);
+      if (!await confirmModal(t('m.delTitle', { n: keyName(k) }), t('m.delBody'))) return;
+      await api('/api/keys/delete', { id: k.id }); toast(t('toast.deleted', { n: keyName(k) })); await loadKeys();
     }
   } catch (err) { toast(err.message, 'err'); }
 });
 async function commitRename(inp) {
   const id = inp.dataset.rename, name = inp.value.trim(); editing = null;
   const k = K.keys.find(x => x.id === id);
-  if (name && k && name !== k.name) { try { await api('/api/keys/rename', { id, name }); toast('Đã đổi tên'); } catch (err) { toast(err.message, 'err'); } }
+  if (name && k && name !== k.name) { try { await api('/api/keys/rename', { id, name }); toast(t('toast.renamed')); } catch (err) { toast(err.message, 'err'); } }
   await loadKeys();
 }
 $('rows').addEventListener('keydown', (e) => {
@@ -549,19 +701,21 @@ $('rows').addEventListener('keydown', (e) => {
 $('rows').addEventListener('focusout', (e) => { if (e.target.dataset.rename && editing) commitRename(e.target); });
 $('applyBtn').onclick = async () => {
   applying = true; const b = $('applyBtn'); b.disabled = true;
-  b.innerHTML = '<i data-lucide="loader-circle" class="animate-spin"></i>Đang khởi động lại…'; icons();
+  b.innerHTML = `<i data-lucide="loader-circle" class="animate-spin"></i>${t('k.applying')}`; icons();
   try { await api('/api/keys/apply', {}); } catch (err) { toast(err.message, 'err'); }
   const t0 = Date.now();
   while (Date.now() - t0 < 120000) {
     await new Promise(r => setTimeout(r, 2500));
     try { const st = await (await fetch('/api/stats', { cache: 'no-store' })).json(); if (st.latest?.online && st.latest.serverStart > t0 - 5000) break; } catch {}
   }
-  applying = false; b.disabled = false; b.innerHTML = '<i data-lucide="refresh-cw"></i>Áp dụng &amp; khởi động lại';
-  await loadKeys(); toast('Server đã chạy với danh sách key mới');
+  applying = false; b.disabled = false; b.innerHTML = `<i data-lucide="refresh-cw"></i>${t('k.apply')}`;
+  await loadKeys(); toast(t('k.applied'));
 };
 
-/* ---------------- boot ---------------- */
-applyTheme(); go(); pollStats(); loadKeys();
+/* =============================== boot =============================== */
+document.querySelectorAll('#langSwitch button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+$('langMobile').onclick = () => setLang(lang === 'en' ? 'vi' : 'en');
+applyStatic(); applyTheme(); go(); pollStats(); loadKeys();
 setInterval(pollStats, 2000);
 let keyTick = 0;
 setInterval(() => { keyTick++; if (!editing && !applying && (route === 'keys' || keyTick % 5 === 0)) loadKeys(); }, 4000);
