@@ -62,8 +62,9 @@ try {
     $code = $null; try { $code = $_.Exception.Response.StatusCode.value__ } catch {}
     if ($code -eq 401) { Write-Bad "Server reached, but the API key is wrong."; return }
     Write-Bad "Cannot reach $Url"
-    Write-Host "    - Is Tailscale installed and logged in to the SAME tailnet as the server?  https://tailscale.com/download"
-    Write-Host "    - Is the server running (start-server.ps1) and exposed (expose.ps1 tailscale)?"
+    Write-Host "    - Check the URL (open it in a browser - you should see a chat page)."
+    Write-Host "    - Is the server online? Ask the owner."
+    Write-Host "    - If the owner runs H in tailnet-only mode, install Tailscale and join their tailnet: https://tailscale.com/download"
     return
 }
 

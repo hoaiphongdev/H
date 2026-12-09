@@ -38,7 +38,15 @@ setup:
 update:
     ./setup.ps1 -UpdateLlama
 
-# Publish qua Tailscale (mode: tailscale | funnel | cloudflare | stop | status)
+# Public trên internet (Tailscale Funnel) — chỉ API key bảo vệ
+public:
+    ./expose.ps1 funnel
+
+# Chỉ tailnet (Tailscale Serve) — phải được mời vào tailnet + có key
+private:
+    @& 'C:\Program Files\Tailscale\tailscale.exe' funnel reset; ./expose.ps1 tailscale
+
+# Publish tuỳ chọn (mode: tailscale | funnel | cloudflare | stop | status)
 expose mode="tailscale":
     ./expose.ps1 {{mode}}
 

@@ -50,7 +50,9 @@ No cloud bill, no data leaving your network, no ports opened on your router.
 
 > Use this if an H server is already running and you have its **URL** and **API key** from the owner.
 
-**1. Join the tailnet.** Install [Tailscale](https://tailscale.com/download) and sign in to the tailnet the server owner invited you to.
+**1. Check you can reach it.** Open the URL in a browser; you should see a chat page.
+- **Public mode** (`just public`, Tailscale Funnel): nothing to install, the API key is all you need.
+- **Tailnet-only mode** (`just private`): install [Tailscale](https://tailscale.com/download) first and sign in to the tailnet the owner invited you to.
 
 **2. Run one command.** It installs OpenCode if needed, checks the server and your key, writes the OpenCode config with H as the default model, and restarts OpenCode's background service.
 
@@ -161,15 +163,21 @@ The first time, Tailscale prints a link to **enable Serve/HTTPS** for your tailn
 https://YOUR-PC.YOUR-TAILNET.ts.net  →  proxy http://127.0.0.1:8080
 ```
 
-<details>
-<summary><b>Other ways to publish</b></summary>
+**Pick who can connect.** Both modes use the same URL, and you can switch at any time:
 
-| Command | Who can reach it | Client needs | Use when |
+| Command | Who can connect | Client needs | Protection |
 |---|---|---|---|
-| `expose.ps1 tailscale` | Only devices in your tailnet | Tailscale | **Default, the safest option** |
-| `expose.ps1 funnel` | Anyone with the URL (the API key still gates use) | Nothing | Friends who won't install Tailscale |
-| `expose.ps1 cloudflare` | Anyone with a temporary `*.trycloudflare.com` URL | Nothing | Quick demos. The URL changes on every run |
-| `expose.ps1 stop` | – | – | Turn off Tailscale serve/funnel |
+| `just public` | **Anyone on the internet** who has the URL (Tailscale Funnel) | Only URL and key | API key (256-bit, per person, revocable) |
+| `just private` | Only devices you invited to your tailnet (Tailscale Serve) | Tailscale, URL and key | Tailnet **and** API key |
+
+<details>
+<summary><b>More options</b></summary>
+
+| Command | Notes |
+|---|---|
+| `just expose cloudflare` | Temporary public `*.trycloudflare.com` URL that changes on every run. For quick demos (needs `setup.ps1 -Cloudflared`) |
+| `just expose stop` | Turn off Tailscale serve and funnel. H is then reachable only on the server itself |
+| `just expose status` | Show what is currently published |
 </details>
 
 ### G · Invite devices and people
@@ -205,7 +213,8 @@ Install once with `winget install Casey.Just`, then run these from the repo fold
 | `just status` | Server health and Tailscale Serve status |
 | `just server` / `just dash` | Run only the server, or only the dashboard, in this terminal |
 | `just logs` | Follow the server log |
-| `just expose [mode]` | `tailscale` (default), `funnel`, `cloudflare`, `stop`, `status` |
+| `just public` / `just private` | Internet-public via Funnel (key only) / tailnet-only via Serve |
+| `just expose [mode]` | `tailscale`, `funnel`, `cloudflare`, `stop`, `status` |
 | `just setup` / `just update` | First-time install / update llama.cpp to the newest build |
 | `just opencode` | Point OpenCode on this machine at H |
 
@@ -329,7 +338,8 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 
 - ✅ `llama-server` listens on **127.0.0.1 only**, so nothing on your LAN or the internet can reach it directly.
 - ✅ Every `/v1`, `/metrics` and `/slots` call needs the **API key**. Requests without it get `401`.
-- ✅ Remote access is **Tailscale Serve**: WireGuard encryption, HTTPS, and only devices you invite.
+- ✅ Remote access is **HTTPS through Tailscale**. You choose **public** (Funnel: anyone with the URL can connect, the key decides who gets in) or **tailnet-only** (Serve: invited devices only, plus the key).
+- ✅ In public mode only the llama.cpp chat page and `/health` answer without a key. `/v1/*`, `/metrics` and `/slots` return `401`. H Control (port 8090) is never published.
 - ✅ The dashboard listens on **localhost** and never sends the key to the browser.
 - ❌ Don't change `--host` to `0.0.0.0`, and don't port-forward 8080 on your router.
 - 🔑 **One key per person or device.** Revoke a single person in H Control (toggle off or delete, then Apply) without touching anyone else.

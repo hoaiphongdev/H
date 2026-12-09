@@ -41,8 +41,9 @@ HTTP=$(curl -s -o /tmp/h-models.json -w '%{http_code}' -H "Authorization: Bearer
 if [ "$HTTP" = "401" ]; then bad "Server reached, but the API key is wrong."; exit 1; fi
 if [ "$HTTP" != "200" ]; then
   bad "Cannot reach $URL (HTTP $HTTP)"
-  echo "    - Is Tailscale installed and logged in to the SAME tailnet as the server?  https://tailscale.com/download"
-  echo "    - Is the server running and exposed (expose.ps1 tailscale)?"
+  echo "    - Check the URL (open it in a browser - you should see a chat page)."
+  echo "    - Is the server online? Ask the owner."
+  echo "    - If the owner runs H in tailnet-only mode, install Tailscale and join their tailnet: https://tailscale.com/download"
   exit 1
 fi
 MODEL=$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/h-models.json | head -n1)

@@ -242,6 +242,21 @@ function Get-TailnetUrl {
 }
 $TailnetUrl = Get-TailnetUrl
 
+# Funnel (public) hay chỉ tailnet? Đọc cấu hình serve của Tailscale (cache 15 giây)
+$script:ExposeCache = @{ t = [datetime]::MinValue; mode = "none" }
+function Get-ExposeMode {
+    if (((Get-Date) - $script:ExposeCache.t).TotalSeconds -lt 15) { return $script:ExposeCache.mode }
+    $mode = "none"
+    try {
+        $ts = "C:\Program Files\Tailscale\tailscale.exe"
+        $txt = (& $ts serve status --json 2>$null) -join "`n"
+        if ($txt -match '"AllowFunnel"\s*:\s*\{[^}]*true') { $mode = "public" }
+        elseif ($txt -match '"Web"') { $mode = "tailnet" }
+    } catch {}
+    $script:ExposeCache = @{ t = (Get-Date); mode = $mode }
+    return $mode
+}
+
 function Get-KeyState {
     $keys = @(Get-KeyStore)   # @() để 1 key vẫn là mảng trong JSON
     $proc = Get-Process llama-server -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -256,7 +271,7 @@ function Get-KeyState {
     }
     @{ keys = [object[]]$keys; pendingRestart = $pending; serverOnline = [bool]$proc
        serverStart = $(if ($proc) { ConvertTo-Ms $proc.StartTime } else { $null })
-       url = $TailnetUrl; agent = $AgentName }
+       url = $TailnetUrl; agent = $AgentName; expose = (Get-ExposeMode) }
 }
 
 function Read-JsonBody($ctx) {

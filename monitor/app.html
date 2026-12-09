@@ -60,6 +60,7 @@
         <div class="md:hidden w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-violet-600 text-white grid place-items-center font-bold">H</div>
         <h1 id="pageTitle" class="text-lg font-semibold">Tổng quan</h1>
         <span id="pill" class="ml-2 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900"></span>
+        <span id="exposeBadge" class="hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border"></span>
         <div class="flex-1"></div>
         <div class="md:hidden flex gap-1 p-1 rounded-xl bg-zinc-100 dark:bg-zinc-900">
           <a href="#/overview" data-route="overview" class="nav-link px-3 py-1.5 rounded-lg text-sm"><i data-lucide="layout-dashboard"></i></a>
@@ -442,8 +443,19 @@ async function api(path, body) {
 }
 async function copy(text, label) { try { await navigator.clipboard.writeText(text); toast('Đã copy ' + label); } catch { toast('Trình duyệt chặn clipboard', 'err'); } }
 async function loadKeys() { try { K = await api('/api/keys'); renderKeys(); } catch { toast('Không tải được danh sách key', 'err'); } }
+const EXPOSE = {
+  public: ['globe', 'Public · Funnel', 'border-violet-300 dark:border-violet-700/60 bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300', 'Ai có URL đều kết nối được — chỉ API key bảo vệ'],
+  tailnet: ['shield', 'Chỉ tailnet', 'border-sky-300 dark:border-sky-700/60 bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300', 'Chỉ máy đã vào tailnet của bạn mới kết nối được'],
+  none: ['plug-zap', 'Chưa publish', 'border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 text-zinc-500', 'Chỉ máy chủ dùng được — chạy just expose'],
+};
+function renderExpose() {
+  const e = EXPOSE[K?.expose] || EXPOSE.none, b = $('exposeBadge');
+  b.className = 'hidden sm:inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full border ' + e[2];
+  b.title = e[3]; b.innerHTML = `<i data-lucide="${e[0]}"></i>${e[1]}`; icons();
+}
 function renderKeys() {
   if (!K) return;
+  renderExpose();
   const keys = K.keys || [];
   $('navKeyCount').textContent = keys.length;
   $('pending').classList.toggle('hidden', !K.pendingRestart || applying);
@@ -473,19 +485,22 @@ function renderKeys() {
     </div>`;
   }).join('');
   const on = keys.filter(k => k.enabled).length;
-  $('keysFoot').innerHTML = `<i data-lucide="shield-check"></i>${keys.length} key · ${on} đang bật · URL <code class="font-mono">${esc(K.url || '(chưa có Tailscale)')}</code> · trang này chỉ mở được trên máy chủ`;
+  $('keysFoot').innerHTML = `<i data-lucide="shield-check"></i>${keys.length} key · ${on} đang bật · URL <code class="font-mono">${esc(K.url || '(chưa có Tailscale)')}</code> · ${esc((EXPOSE[K.expose] || EXPOSE.none)[3])} · trang này chỉ mở được trên máy chủ`;
   icons();
   const inp = document.querySelector('[data-rename]'); if (inp) { inp.focus(); inp.select(); }
 }
 function shareMessage(k) {
   const url = K.url || 'https://YOUR-PC.YOUR-TAILNET.ts.net';
+  const access = K.expose === 'public'
+    ? 'Không cần cài gì thêm. Mở URL trên trình duyệt là thấy trang chat; vào Settings và dán API key để dùng.'
+    : 'Cần cài Tailscale (https://tailscale.com/download) và vào tailnet mình đã mời.';
   return `Thông tin dùng H (AI local):
 • URL: ${url}
-• API key: ${k.key}
+• API key: ${k.key}   (key riêng của bạn, đừng chia sẻ)
 • Model: ${K.agent || 'H'}
 
-Cần cài Tailscale và vào tailnet mình đã mời.
-Cài OpenCode một lệnh:
+${access}
+Cài OpenCode một lệnh (script sẽ hỏi URL và key ở trên):
   Windows:      irm https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.ps1 | iex
   macOS/Linux:  curl -fsSL https://raw.githubusercontent.com/hoaiphongdev/H/main/client/setup-opencode.sh | bash`;
 }
@@ -547,7 +562,8 @@ $('applyBtn').onclick = async () => {
 /* ---------------- boot ---------------- */
 applyTheme(); go(); pollStats(); loadKeys();
 setInterval(pollStats, 2000);
-setInterval(() => { if (route === 'keys' && !editing && !applying) loadKeys(); }, 4000);
+let keyTick = 0;
+setInterval(() => { keyTick++; if (!editing && !applying && (route === 'keys' || keyTick % 5 === 0)) loadKeys(); }, 4000);
 window.addEventListener('resize', renderOverview);
 </script>
 </body>
