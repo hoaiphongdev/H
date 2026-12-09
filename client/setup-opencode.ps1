@@ -58,7 +58,14 @@ try {
     Write-Host "    Checking $Url ..."
     $models = Invoke-RestMethod "$Url/v1/models" -Headers @{ Authorization = "Bearer $Key" } -TimeoutSec 15
     $modelId = $models.data[0].id
-    Write-Ok "Connected. Model: $modelId"
+    # Display name from the real GGUF file, e.g. "H (Qwen3.5-35B-A3B-Q4_K_M)"
+    $displayName = "H"
+    try {
+        $props = Invoke-RestMethod "$Url/props" -Headers @{ Authorization = "Bearer $Key" } -TimeoutSec 10
+        $file = [IO.Path]::GetFileNameWithoutExtension(($props.model_path -split '[\\/]')[-1])
+        if ($file) { $displayName = "$modelId ($file)" }
+    } catch {}
+    Write-Ok "Connected. Model: $displayName"
 } catch {
     $code = $null; try { $code = $_.Exception.Response.StatusCode.value__ } catch {}
     if ($code -eq 401) { Write-Bad "Server reached, but the API key is wrong."; return }
@@ -89,7 +96,7 @@ $cfg = [ordered]@{
             settings = [ordered]@{ baseURL = "$Url/v1"; apiKey = $Key; timeout = $false; chunkTimeout = 300000 }
             models   = [ordered]@{
                 $modelId = [ordered]@{
-                    name         = "H - local"
+                    name         = $displayName
                     modelID      = $modelId
                     capabilities = [ordered]@{ tools = $true; input = @("text"); output = @("text") }
                     limit        = [ordered]@{ context = $Context; output = 16384 }

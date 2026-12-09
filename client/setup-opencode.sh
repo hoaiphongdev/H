@@ -49,7 +49,10 @@ if [ "$HTTP" != "200" ]; then
 fi
 MODEL=$(sed -n 's/.*"id"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' /tmp/h-models.json | head -n1)
 MODEL="${MODEL:-H}"
-ok "Connected. Model: $MODEL"
+# Display name from the real GGUF file, e.g. "H (Qwen3.5-35B-A3B-Q4_K_M)"
+GGUF=$(curl -s --max-time 10 -H "Authorization: Bearer $KEY" "$URL/props" | sed -n 's/.*"model_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed 's#.*[\\/]##; s/\.gguf$//')
+DISPLAY_NAME="$MODEL"; [ -n "$GGUF" ] && DISPLAY_NAME="$MODEL ($GGUF)"
+ok "Connected. Model: $DISPLAY_NAME"
 
 # ---------- 3. Config ----------
 c "==> Writing OpenCode config"
@@ -74,7 +77,7 @@ cat > "$CFG" <<EOF
       },
       "models": {
         "$MODEL": {
-          "name": "H - local",
+          "name": "$DISPLAY_NAME",
           "modelID": "$MODEL",
           "capabilities": { "tools": true, "input": ["text"], "output": ["text"] },
           "limit": { "context": $CONTEXT, "output": 16384 }
