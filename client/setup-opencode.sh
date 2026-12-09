@@ -11,7 +11,7 @@
 set -euo pipefail
 
 CONFIG_DIR="${OPENCODE_CONFIG_DIR:-$HOME/.config/opencode}"
-CONTEXT="${H_CONTEXT:-65536}"
+CONTEXT="${H_CONTEXT:-}"
 c() { printf '\033[36m%s\033[0m\n' "$*"; }
 ok() { printf '    \033[32mOK\033[0m  %s\n' "$*"; }
 bad() { printf '    \033[31m!!\033[0m  %s\n' "$*"; }
@@ -52,7 +52,12 @@ MODEL="${MODEL:-H}"
 # Display name from the real GGUF file, e.g. "H (Qwen3.5-35B-A3B-Q4_K_M)"
 GGUF=$(curl -s --max-time 10 -H "Authorization: Bearer $KEY" "$URL/props" | sed -n 's/.*"model_path"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed 's#.*[\\/]##; s/\.gguf$//')
 DISPLAY_NAME="$MODEL"; [ -n "$GGUF" ] && DISPLAY_NAME="$MODEL ($GGUF)"
-ok "Connected. Model: $DISPLAY_NAME"
+# Per-request context comes from the server (meta.n_ctx) unless H_CONTEXT is set
+if [ -z "$CONTEXT" ]; then
+  CONTEXT=$(grep -o '"n_ctx":[0-9]*' /tmp/h-models.json | head -n1 | cut -d: -f2 || true)
+fi
+CONTEXT="${CONTEXT:-65536}"
+ok "Connected. Model: $DISPLAY_NAME - context $CONTEXT tokens"
 
 # ---------- 3. Config ----------
 c "==> Writing OpenCode config"

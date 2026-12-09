@@ -18,7 +18,7 @@ param(
     [string]$Url,
     [string]$Key,
     [string]$ConfigDir = (Join-Path $HOME ".config\opencode"),
-    [int]$Context = 65536,
+    [int]$Context = 0,   # 0 = read from the server (per-request context)
     [switch]$SkipInstall
 )
 $ErrorActionPreference = "Stop"
@@ -58,6 +58,7 @@ try {
     Write-Host "    Checking $Url ..."
     $models = Invoke-RestMethod "$Url/v1/models" -Headers @{ Authorization = "Bearer $Key" } -TimeoutSec 15
     $modelId = $models.data[0].id
+    if ($Context -le 0) { $Context = [int]$models.data[0].meta.n_ctx; if ($Context -le 0) { $Context = 65536 } }
     # Display name from the real GGUF file, e.g. "H (Qwen3.5-35B-A3B-Q4_K_M)"
     $displayName = "H"
     try {
@@ -65,7 +66,7 @@ try {
         $file = [IO.Path]::GetFileNameWithoutExtension(($props.model_path -split '[\\/]')[-1])
         if ($file) { $displayName = "$modelId ($file)" }
     } catch {}
-    Write-Ok "Connected. Model: $displayName"
+    Write-Ok "Connected. Model: $displayName - context $Context tokens"
 } catch {
     $code = $null; try { $code = $_.Exception.Response.StatusCode.value__ } catch {}
     if ($code -eq 401) { Write-Bad "Server reached, but the API key is wrong."; return }

@@ -24,8 +24,8 @@ if (Test-Path $keysJson) {
     Write-Host ("Keys    : {0} key đang bật (keys.json)" -f (@($parsed | Where-Object { $_.enabled }).Count)) -ForegroundColor Cyan
 }
 
-$srvArgs = @(
-    "-hf", $ModelRepo,
+if ($P.Source[0] -eq "-m" -and -not (Test-Path $P.Source[1])) { throw "Không thấy file model: $($P.Source[1])" }
+$srvArgs = $P.Source + @(
     "--alias", $AgentName,
     "--host", "127.0.0.1",
     "--port", $Port,
@@ -33,7 +33,7 @@ $srvArgs = @(
     "-np", $Parallel,
     "-t", $Threads,
     "-ub", $BatchSize,
-    "--load-mode", "none",   # llama.cpp khuyên dùng khi experts nằm ở RAM (thay vì mmap)
+    "--load-mode", $P.LoadMode,   # theo profile: none (Qwen3.5, nhanh nhất) / mmap (Qwen4, engram trên SSD)
     # Không đặt -ngl: để --fit (mặc định) tự chia GPU/RAM, đẩy MoE experts ra RAM khi thiếu VRAM.
     "--jinja",          # chat template chuẩn -> tool calling cho OpenCode/agent
     "--metrics"
@@ -41,13 +41,14 @@ $srvArgs = @(
 if ($useKeyFile)       { $srvArgs += @("--api-key-file", $keyList) }
 else                   { $srvArgs += @("--api-key", $apiKey) }
 if ($NCpuMoe -ge 0)    { $srvArgs += @("--n-cpu-moe", $NCpuMoe) }
+$srvArgs += $P.Extra
 if (-not $EnableVision) { $srvArgs += "--no-mmproj" }
 
 New-Item -ItemType Directory -Path $LogDir -Force | Out-Null
 $log = Join-Path $LogDir ("server-" + (Get-Date -Format "yyyyMMdd-HHmmss") + ".log")
 
 Write-Host "Agent   : $AgentName" -ForegroundColor Cyan
-Write-Host "Model   : $ModelRepo" -ForegroundColor Cyan
+Write-Host "Model   : $ModelRepo  (profile $ModelProfile · $Parallel slot · context $CtxSize)" -ForegroundColor Cyan
 Write-Host "Local   : http://127.0.0.1:$Port   (web chat + API /v1)" -ForegroundColor Cyan
 Write-Host "Log     : $log"
 Write-Host "Lần đầu sẽ tải model (~21GB) — chờ đến khi thấy 'server is listening'.`n"

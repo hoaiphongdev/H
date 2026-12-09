@@ -34,7 +34,7 @@ No cloud bill, no data leaving your network, no ports opened on your router.
 |   |   |
 |---|---|
 | 🧠 **A 35B model on a 16 GB card** | Mixture-of-Experts offload: attention and KV cache stay on the GPU, experts live in RAM. llama.cpp's `--fit` places them automatically. |
-| 🛠️ **Built for coding agents** | Tool calling (`--jinja`), 2 parallel slots × 64K context, prompt caching. Tested end to end with OpenCode. |
+| 🛠️ **Built for coding agents** | Tool calling (`--jinja`), the model's **full 262K context** in one slot, prompt caching. Tested end to end with OpenCode. |
 | 🔒 **Private by default** | The server binds `127.0.0.1` only and requires a 256-bit API key. Remote access goes through an invite-only Tailscale tailnet over HTTPS. |
 | ⚡ **One-command clients** | A single `irm … \| iex` or `curl … \| bash` connects OpenCode on any Windows, macOS or Linux machine. |
 | 📊 **H Control** | One local page with live charts (speed, per-slot throughput, cache, GPU), alerts, and **named API keys** you can add, rename, disable or delete. |
@@ -309,14 +309,15 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 | Generation, 1 active request | **~40–42 tok/s** |
 | Generation, 2 concurrent requests | ~15 tok/s each |
 | Prompt reading (18.7K tokens) | **~1,080 tok/s** (17 s) |
-| Server RAM | ~12–14 GB |
+| Long context: 124K-token prompt, 1 slot × 262K | 698 tok/s (177 s), needle found ✅ |
+| Server RAM / VRAM at 1 × 262K | ~14.7 GB / ~14.8 GB |
 | Cold start (model cached) | ~15 s |
 
 **What we learned**
 - **Never pass `-ngl all` with a model that doesn't fit.** It disables `--fit`, so llama.cpp stops placing experts in RAM automatically.
 - **`--load-mode none` gave a 3.1× faster prompt read** than the default mmap when experts sit in RAM. llama.cpp even prints a hint about this.
 - **A bigger micro-batch (`-ub 2048`) was slower.** It costs VRAM, which pushes more experts to RAM. Keep 512.
-- **Qwen3.5-35B-A3B uses hybrid attention**, mostly linear layers, so its KV cache is small. 128K total context fits.
+- **Qwen3.5-35B-A3B uses hybrid attention**, mostly linear layers, so its KV cache is small. The full 262K context fits in one slot.
 
 <details>
 <summary><b>Knobs in <code>config.ps1</code></b></summary>
@@ -324,9 +325,9 @@ All numbers were measured on the reference machine with llama.cpp b13097 (Vulkan
 | Setting | Default | Notes |
 |---|---|---|
 | `$AgentName` | `H` | Model alias shown in `/v1/models` |
-| `$ModelRepo` | `unsloth/Qwen3.5-35B-A3B-GGUF:Q4_K_M` | Any GGUF on Hugging Face (`user/repo:QUANT`) |
-| `$CtxSize` | `131072` | Total context, split across slots |
-| `$Parallel` | `2` | Concurrent requests. Use `1` for 128K in a single slot |
+| `$ModelProfile` | `qwen3.5` | Which model profile in `$Profiles` to run (`qwen3.5`, `qwen4`). Each profile sets the source (`-hf` repo or `-m` local file), context, load mode and extra flags |
+| `CtxSize` (per profile) | `262144` | Total context, split across slots. 262144 is Qwen3.5's full context |
+| `$Parallel` | `1` | Concurrent requests. 1 = every request gets the full context; a second user waits in the queue. Use `2` to serve two people at once (context halves) |
 | `$NCpuMoe` | `-1` | `-1` lets `--fit` decide. 0–40 forces N layers of experts to the CPU |
 | `$BatchSize` | `512` | Micro-batch size. Measured best value |
 | `$EnableVision` | `$false` | Loads the vision projector (needs more VRAM) |
