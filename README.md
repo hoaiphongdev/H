@@ -1,0 +1,146 @@
+# H: AI agent local, dùng từ máy khác
+
+**H** là AI agent cá nhân. Nó chạy **Qwen3.5-35B-A3B (Q4_K_M)** trên máy RX 9070 XT (16GB) + 32GB DDR5, rồi cho các máy khác, kể cả khi ở wifi khác, truy cập an toàn.
+
+```
+ Máy khách (wifi khác)                         Máy chủ (nhà bạn)
+┌────────────────────┐   HTTPS (mã hóa)    ┌────────────────────────────────┐
+│ Trình duyệt / app  │ ──── Tailscale ───▶ │ tailscale serve ─▶ 127.0.0.1:8080
+│ ai-chat.py / .ps1  │  (hoặc Cloudflare)  │                  llama-server   │
+│ app OpenAI-compat  │                     │   GPU: attention + KV cache     │
+└────────────────────┘                     │   RAM: MoE experts (--fit)      │
+        + API key                          └────────────────────────────────┘
+```
+
+## Vì sao chọn cách này (best practice)
+
+| Quyết định | Lý do |
+|---|---|
+| **llama.cpp `llama-server`, bản Vulkan** | Với RDNA4 trên Windows, Vulkan là backend ổn định và nhanh nhất. ROCm/HIP trên Windows từng có lỗi crash khi chia model GPU/CPU. vLLM chưa hỗ trợ RDNA4. |
+| **MoE offload (`--fit` / `--n-cpu-moe`)** | Model nặng khoảng 21GB, không vừa 16GB VRAM. Chỉ đẩy expert ra RAM, phần còn lại để trên GPU. Mỗi token chỉ dùng 3B tham số nên vẫn nhanh. |
+| **Server chỉ nghe `127.0.0.1`** | Không lộ ra LAN hay internet trực tiếp. Mọi truy cập từ ngoài phải qua tunnel. |
+| **Bắt buộc API key** | `llama-server` mặc định không có xác thực. Key ngẫu nhiên 256-bit được tạo tự động. |
+| **Tailscale Serve là mặc định** | Không mở port router, có HTTPS, chỉ người bạn mời vào tailnet mới vào được. Đây là cách được khuyên nhiều nhất cho dùng cá nhân. |
+| **Không port-forward** | Port-forward thẳng ra internet thì bot quét được và xài chùa GPU của bạn. |
+| **API chuẩn OpenAI (`/v1`)** | Mọi app hỗ trợ "OpenAI-compatible" đều dùng được. |
+
+## Cấu trúc
+
+```
+local-ai/
+├─ config.ps1         ← chỉnh model, port, context, số người dùng song song
+├─ setup.ps1          ← cài 1 lần: tải llama.cpp Vulkan, tạo API key, cài Tailscale/cloudflared
+├─ start-server.ps1   ← chạy server (lần đầu tự tải model khoảng 21GB)
+├─ expose.ps1         ← publish ra ngoài: tailscale | funnel | cloudflare | stop | status
+└─ client/
+   ├─ ai-chat.ps1     ← tool chat cho máy khách Windows (không cần cài gì)
+   └─ ai-chat.py      ← tool chat cho Windows/macOS/Linux (Python, không cần pip)
+```
+
+---
+
+## A. Trên máy chủ
+
+Mở PowerShell trong thư mục `local-ai`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Tailscale
+```
+
+- Lệnh này tải llama.cpp Vulkan mới nhất từ GitHub chính chủ (`ggml-org/llama.cpp`) vào `bin\`, tạo `.apikey` và cài Tailscale.
+- Sau khi cài xong, mở Tailscale và đăng nhập.
+- Dòng `--list-devices` phải hiện **AMD Radeon RX 9070 XT**.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\start-server.ps1
+```
+
+- Lần đầu sẽ tải model về cache. Chờ đến khi thấy dòng `server is listening`.
+- Thử ngay trên máy chủ: mở http://127.0.0.1:8080. Đây là giao diện chat có sẵn. Vào Settings và dán API key (`Get-Content .apikey`).
+
+Mở **cửa sổ PowerShell thứ hai**:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\expose.ps1 tailscale
+```
+
+Lệnh này in ra URL dạng `https://<tên-máy>.<tailnet>.ts.net`. Đưa **URL + API key** cho người dùng.
+
+### Chọn cách publish
+
+| Lệnh | Ai vào được | Người dùng cần | Khi nào dùng |
+|---|---|---|---|
+| `expose.ps1 tailscale` | Chỉ máy trong tailnet của bạn | Cài Tailscale và được bạn mời (Tailscale admin → Share / Invite users) | **Mặc định, an toàn nhất** |
+| `expose.ps1 funnel` | Ai có URL (và API key mới dùng được) | Không cần gì | Bạn bè không muốn cài Tailscale |
+| `expose.ps1 cloudflare` | Ai có URL tạm thời `*.trycloudflare.com` | Không cần gì | Thử nhanh. URL đổi mỗi lần chạy. Cần `setup.ps1 -Cloudflared` |
+
+> Funnel lần đầu có thể yêu cầu bật quyền Funnel trong trang admin Tailscale. Làm theo link nó in ra.
+
+---
+
+## B. Trên máy khách
+
+**Cách 1: Trình duyệt.** Mở URL server, vào Settings và dán API key.
+
+**Cách 2: Tool chat terminal.** Copy thư mục `client/` sang máy khách.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\ai-chat.ps1 -Setup
+```
+
+Trên macOS, Linux, hoặc Windows có Python:
+
+```
+python ai-chat.py --setup
+```
+
+- Nhập URL và key một lần, thông tin được lưu ở `~/.local-ai-client.json`.
+- Sau đó chỉ cần chạy `ai-chat.ps1` hoặc `ai-chat.py`. Hỏi nhanh: `python ai-chat.py "câu hỏi"`.
+
+**Cách 3: App bất kỳ hỗ trợ OpenAI API** (Open WebUI, Chatbox, Continue trong VS Code, Cursor, LibreChat, SDK `openai`...):
+
+| Trường | Giá trị |
+|---|---|
+| Base URL | `https://<tên-máy>.<tailnet>.ts.net/v1` |
+| API key | nội dung file `.apikey` |
+| Model | `H` |
+| System prompt (nên đặt) | `Bạn là H, trợ lý AI chạy local.` |
+
+> Giao diện web: vào Settings → System Message và dán câu trên để model tự xưng là H.
+
+Ví dụ bằng `curl`:
+
+```
+curl https://<url>/v1/chat/completions -H "Authorization: Bearer <key>" -H "Content-Type: application/json" -d "{\"messages\":[{\"role\":\"user\",\"content\":\"xin chào\"}]}"
+```
+
+---
+
+## C. Tinh chỉnh hiệu năng (`config.ps1`)
+
+- **Mặc định `$NCpuMoe = -1`**: llama.cpp tự tính (`--fit`) bao nhiêu phần đẩy ra RAM. Nên thử cách này trước.
+- **Chỉnh tay**: đặt `$NCpuMoe` khoảng 20–30.
+  - Báo thiếu VRAM: tăng lên.
+  - VRAM còn dư nhiều (xem Task Manager → GPU → Dedicated memory): giảm xuống để nhanh hơn.
+- **Context**: `$CtxSize = 32768` chia cho `$Parallel = 2` slot. Mỗi người được khoảng 16K token. Nếu chỉ mình bạn dùng, đặt `$Parallel = 1`.
+- **Tốc độ kỳ vọng** (ước lượng, chưa đo trên máy này): khoảng 20–40 token/s khi chia GPU+RAM. Nhanh hơn nhiều nếu dùng model nhỏ nằm gọn VRAM như `ggml-org/gpt-oss-20b-GGUF`.
+- **Đổi model**: sửa `$ModelRepo` rồi chạy lại `start-server.ps1`.
+
+## D. Bảo mật: nên và không nên
+
+- ✅ Giữ `.apikey` bí mật. Bị lộ thì xóa file, chạy lại `setup.ps1` để tạo key mới, rồi khởi động lại server.
+- ✅ Ưu tiên `tailscale` hơn `funnel`/`cloudflare`.
+- ✅ Tắt publish khi không dùng: `.\expose.ps1 stop`.
+- ❌ Không đổi `--host` thành `0.0.0.0`.
+- ❌ Không port-forward 8080 trên router.
+
+## E. Lỗi thường gặp
+
+| Triệu chứng | Cách xử lý |
+|---|---|
+| `--list-devices` không thấy GPU | Cập nhật driver AMD Adrenalin mới nhất |
+| Crash hoặc báo out of memory khi load | Đặt `$NCpuMoe = 30` hoặc giảm `$CtxSize` |
+| Máy khách báo 401 | Sai API key |
+| Máy khách không kết nối được | Server và `expose.ps1` có đang chạy không? Với Tailscale: máy khách đã vào tailnet chưa? |
+| Script bị chặn | Chạy bằng `powershell -ExecutionPolicy Bypass -File ...` |
+| Máy chủ ngủ là mất kết nối | Settings → Power → Sleep: Never |
